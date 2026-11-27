@@ -80,6 +80,9 @@ class _StarExplorerState extends State<StarExplorer> with SingleTickerProviderSt
   late final Ticker _ticker;
   Duration _last = Duration.zero;
 
+  /// Bumped every frame so the constellations follow the camera.
+  final _frame = ValueNotifier<int>(0);
+
   // gesture state
   double _startZoom = 1;
   Offset _lastFocal = Offset.zero;
@@ -126,6 +129,7 @@ class _StarExplorerState extends State<StarExplorer> with SingleTickerProviderSt
   @override
   void dispose() {
     _ticker.dispose();
+    _frame.dispose();
     super.dispose();
   }
 
@@ -179,6 +183,7 @@ class _StarExplorerState extends State<StarExplorer> with SingleTickerProviderSt
   void _tick(Duration e) {
     final dt = _last == Duration.zero ? .016 : ((e - _last).inMicroseconds / 1e6).clamp(0.0, .05);
     _last = e;
+    _frame.value++;
     final erupting = fx.flaring;
     if (erupting != _erupting) setState(() => _erupting = erupting);
     if (!erupting && fx.time > _nextAuto) _autoErupt();
@@ -336,6 +341,7 @@ class _StarExplorerState extends State<StarExplorer> with SingleTickerProviderSt
           final color = Color(lvl.color);
           final load = store.load;
           final temp = starTempK(fx.smoothLoad);
+          final won = store.unlockedRewards;
           return Stack(children: [
             Positioned.fill(
               child: Listener(
@@ -350,6 +356,13 @@ class _StarExplorerState extends State<StarExplorer> with SingleTickerProviderSt
                 ),
               ),
             ),
+            // the constellations you earned with your streak, fixed in the sky around your star
+            if (won.isNotEmpty)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(painter: _SkyConstellations(won, cam, nebula ? 0 : _starR, _frame)),
+                ),
+              ),
             // soft shade so the titles read over a bright surface
             Positioned(
               top: 0,
@@ -415,7 +428,12 @@ class _StarExplorerState extends State<StarExplorer> with SingleTickerProviderSt
                       blur: true,
                       radius: 99,
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-                      child: Text('Arrastra para girar · pellizca para acercar · ⚡ para ver una llamarada', textAlign: TextAlign.center, style: sora(12, color: C.text)),
+                      child: Text(
+                        'Arrastra para girar · pellizca para acercar · ⚡ para ver una llamarada'
+                        '${won.isEmpty ? '' : '\nGira para encontrar ${won.length == 1 ? 'tu constelación' : 'tus ${won.length} constelaciones'}'}',
+                        textAlign: TextAlign.center,
+                        style: sora(12, color: C.text, height: 1.45),
+                      ),
                     ),
                   ),
                 ),
@@ -461,6 +479,7 @@ class _StarExplorerState extends State<StarExplorer> with SingleTickerProviderSt
                             _Row('Carga', '${(load * 100).round()}%'),
                             _Row('Manchas', load > .5 ? 'Sí, por el estrés' : 'Sin manchas'),
                             _Row('Supernovas · renacimientos', '${store.star.supernovas} · ${store.star.rebirths}'),
+                            _Row('Constelaciones en tu cielo', '${won.length} de ${rewards.length}'),
                             const SizedBox(height: 8),
                             Text(
                               'El color sale de la temperatura con la ley de Planck: mientras más carga, más fría y roja. '
@@ -480,6 +499,124 @@ class _StarExplorerState extends State<StarExplorer> with SingleTickerProviderSt
       ),
     );
   }
+}
+
+/// Screen point where the sky direction [w] shows up in the explorer, or null when it's
+/// behind you. It's the inverse of the shader's camera: orbit() and the deep-space
+/// view ray in shaders/star.frag (keep them in sync).
+@visibleForTesting
+Offset? skyToScreen(StarCamera cam, Size size, (double, double, double) w) {
+  final m = min(size.width, size.height);
+  final fov = 1.1 / (1 + .08 * (cam.zoom - 1));
+  final cy = cos(cam.yaw), sy = sin(cam.yaw), cp = cos(cam.pitch), sp = sin(cam.pitch);
+  final (wx, wy, wz) = w;
+  // undo the yaw, then the pitch
+  final x = cy * wx + sy * wz, z1 = -sy * wx + cy * wz;
+  final y = cp * wy + sp * z1, z = -sp * wy + cp * z1;
+  if (z > -.15) return null;
+  return Offset(size.width / 2 + x / -z / fov * m, size.height / 2 - y / -z / fov * m);
+}
+
+/// Where each constellation sits in the sky, in the order you earn them: (azimuth, elevation)
+/// in degrees. 0, 0 is straight ahead from the starting view, so the first one shows up
+/// right above your star and the rest are spread around for you to find by turning.
+const _skySpots = [
+  (0.0, 37.0), (40.0, -18.0), (-45.0, 12.0), (85.0, 25.0), (-90.0, -20.0), (130.0, 0.0),
+  (-135.0, 35.0), (175.0, -25.0), (150.0, 48.0), (-170.0, 12.0), (-20.0, -48.0),
+];
+
+/// Earned constellations drawn on the sky sphere with the same camera the shader uses
+/// (see orbit() and the cosmos background in shaders/star.frag), so they turn with the
+/// Milky Way and hide behind the star.
+class _SkyConstellations extends CustomPainter {
+  final List<Reward> won;
+  final StarCamera cam;
+
+  /// Radius of the star disk in view units (0 = nothing covers the sky).
+  final double starR;
+  _SkyConstellations(this.won, this.cam, this.starR, Listenable frame) : super(repaint: frame);
+
+  /// Angular size of a constellation (tangent units, about 20°).
+  static const _span = .36;
+  static final _labels = <String, TextPainter>{};
+
+  static (double, double, double) _dir(double azDeg, double elDeg) {
+    final az = azDeg * pi / 180, el = elDeg * pi / 180;
+    return (sin(az) * cos(el), sin(el), -cos(az) * cos(el));
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final m = min(size.width, size.height);
+    if (m <= 0) return;
+    final c = Offset(size.width / 2, size.height / 2);
+    Offset? project((double, double, double) w) => skyToScreen(cam, size, w);
+
+    canvas.save();
+    if (starR > 0) {
+      // the star sits in front of the sky: cut its disk out
+      final center = Offset(c.dx - cam.panX * cam.zoom * m, c.dy + cam.panY * cam.zoom * m);
+      final hole = Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect(Offset.zero & size)
+        ..addOval(Rect.fromCircle(center: center, radius: starR * cam.zoom * m * 1.04));
+      canvas.clipPath(hole);
+    }
+    final time = fx.time;
+    final line = Paint()
+      ..strokeWidth = 1.3
+      ..strokeCap = StrokeCap.round;
+    final glow = Paint()..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+    final dot = Paint();
+    for (var i = 0; i < won.length && i < _skySpots.length; i++) {
+      final r = won[i];
+      final (az, el) = _skySpots[i];
+      final (ox, oy, oz) = _dir(az, el);
+      // tangent plane at the center: east (screen right) and north (screen up) at the start
+      var ex = -oz, ez = ox;
+      final el2 = sqrt(ex * ex + ez * ez);
+      ex /= el2;
+      ez /= el2;
+      final nx = -oy * ez, ny = ez * ox - ex * oz, nz = oy * ex;
+      final pts = <Offset?>[
+        for (final (u, v) in r.pts) project((ox + _span * ((u - .5) * ex + (.5 - v) * nx), oy + _span * (.5 - v) * ny, oz + _span * ((u - .5) * ez + (.5 - v) * nz))),
+      ];
+      if (pts.every((p) => p == null)) continue;
+      final color = Color(r.color);
+      final a = .8 + .2 * sin(time * .5 + i * 1.7);
+      line.color = color.withValues(alpha: .5 * a);
+      for (final (p, q) in r.edges) {
+        final pp = pts[p], qq = pts[q];
+        if (pp != null && qq != null) canvas.drawLine(pp, qq, line);
+      }
+      for (var k = 0; k < pts.length; k++) {
+        final p = pts[k];
+        if (p == null) continue;
+        final tw = .75 + .25 * sin(time * (1.3 + k * .37) + i * 2.1 + k);
+        glow.color = color.withValues(alpha: .75 * a * tw);
+        canvas.drawCircle(p, 5.5, glow);
+        dot.color = Colors.white.withValues(alpha: .95 * tw);
+        canvas.drawCircle(p, 2.1, dot);
+      }
+      // name above the figure (below it would sit on the star's glow)
+      final above = project((ox + _span * .6 * nx, oy + _span * .6 * ny, oz + _span * .6 * nz));
+      if (above != null) {
+        final tp = _labels.putIfAbsent(
+            r.name,
+            () => TextPainter(
+                  text: TextSpan(text: r.name.toUpperCase(), style: sora(10.5, w: FontWeight.w600, color: color, ls: 1.6)),
+                  textDirection: TextDirection.ltr,
+                )..layout());
+        canvas.saveLayer(Rect.fromCenter(center: above, width: tp.width + 8, height: tp.height + 8), Paint()..color = Colors.white.withValues(alpha: .7 * a));
+        tp.paint(canvas, above - Offset(tp.width / 2, tp.height / 2));
+        canvas.restore();
+      }
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _SkyConstellations old) => old.won.length != won.length || old.starR != starR;
 }
 
 class _Row extends StatelessWidget {
