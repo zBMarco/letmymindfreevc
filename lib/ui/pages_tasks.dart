@@ -36,9 +36,9 @@ class _TasksPageState extends State<TasksPage> {
       ..showSnackBar(SnackBar(
         behavior: SnackBarBehavior.floating,
         margin: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(context).padding.bottom + 90),
-        backgroundColor: const Color(0xE6181A38),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: C.line2)),
-        content: Text('Tarea borrada.', style: sora(14)),
+        backgroundColor: const Color(0xF00C0E1C),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: C.line2)),
+        content: Text('Tarea borrada.', style: sans(15)),
         action: SnackBarAction(label: 'Deshacer', textColor: const Color(0xFFFFD58A), onPressed: () => store.restore(removed)),
       ));
   }
@@ -50,14 +50,11 @@ class _TasksPageState extends State<TasksPage> {
     final cats = store.sortedCats;
     final all = store.tasks.values;
     final nebula = store.star.phase == Phase.nebula;
-    final load = store.load;
     final upcoming = store.upcoming;
     final doneToday = store.doneToday;
 
     final children = <Widget>[
       if (nebula) HopeBanner(store: store),
-      if (!nebula && load > .75)
-        _Warn('Tu estrella está al límite (${(load * 100).round()}%). Suelta algo chico hoy para calmarla.'),
       if (kIsWeb && store.needsBackup) _BackupNudge(store: store),
       if (cats.isNotEmpty)
         SizedBox(
@@ -71,17 +68,23 @@ class _TasksPageState extends State<TasksPage> {
           ]),
         ),
       if (pending.isNotEmpty) ...[
-        for (final t in pending)
-          TaskCard(
-            key: ValueKey(t.id),
-            task: t,
-            store: store,
-            open: openId == t.id,
-            onToggle: () => setState(() => openId = openId == t.id ? null : t.id),
-            onEdit: () => widget.onEdit(t),
-            onDelete: () => _delete(t),
-          ),
-        Text('Desliza a la derecha para completar · a la izquierda para borrar · toca para ver detalles.', style: sora(13, color: C.faint, height: 1.45)),
+        _Group(children: [
+          for (final t in pending)
+            TaskCard(
+              key: ValueKey(t.id),
+              task: t,
+              store: store,
+              open: openId == t.id,
+              onToggle: () => setState(() => openId = openId == t.id ? null : t.id),
+              onEdit: () => widget.onEdit(t),
+              onDelete: () => _delete(t),
+            ),
+        ]),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text('Desliza a la derecha para completar y a la izquierda para borrar. Toca una tarea para ver sus pasos y notas.',
+              style: sans(13, color: C.faint, height: 1.4)),
+        ),
       ] else if (all.isEmpty)
         _Empty(
           title: '¿Qué le está pesando a tu estrella?',
@@ -89,52 +92,79 @@ class _TasksPageState extends State<TasksPage> {
           action: Pill('Anotar la primera', primary: true, onTap: widget.onAdd),
         )
       else if (all.any((t) => t.isVisible))
-        const _Empty(title: 'Nada pendiente en este tipo.', body: 'Cambia de filtro o agrega algo nuevo.')
+        const _Empty(title: 'Nada pendiente en este tipo.', body: 'Cambia de filtro o anota algo nuevo.')
       else
         const _Empty(title: 'Lista limpia. Tu estrella está en calma.', body: 'Si aparece algo nuevo, anótalo y suéltalo.'),
       if (upcoming.isNotEmpty) ...[
-        GestureDetector(
-          onTap: () => setState(() => showLater = !showLater),
-          child: _Dashed(child: Row(children: [
-            Expanded(child: Text('Próximas repetitivas · ${upcoming.length}', style: sora(14, w: FontWeight.w500, color: C.muted))),
-            Text(showLater ? 'Ocultar' : 'Ver', style: mono(12, color: C.muted)),
-          ])),
+        Semantics(
+          button: true,
+          child: GestureDetector(
+            onTap: () => setState(() => showLater = !showLater),
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+              child: Row(children: [
+                Expanded(child: Text('Repetitivas que vienen (${upcoming.length})', style: label())),
+                Text(showLater ? 'Ocultar' : 'Ver', style: sans(14, w: FontWeight.w500, color: C.muted)),
+              ]),
+            ),
+          ),
         ),
         if (showLater)
-          for (final t in upcoming)
-            _Dashed(child: Row(children: [
-              Expanded(child: Text(t.title, style: sora(14, color: C.muted))),
-              Text('aparece ${fmtDay(t.showFrom!).toLowerCase()}', style: mono(12, color: C.faint)),
-            ])),
+          _Group(children: [
+            for (final t in upcoming)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Row(children: [
+                  Expanded(child: Text(t.title, style: sans(15, color: C.muted))),
+                  Text('aparece ${fmtDay(t.showFrom!).toLowerCase()}', style: sans(13, color: C.faint)),
+                ]),
+              ),
+          ]),
       ],
       if (doneToday.isNotEmpty) ...[
-        Padding(padding: const EdgeInsets.only(top: 6), child: Text('SOLTADO HOY · ${doneToday.length}', style: label())),
-        for (final t in doneToday)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .035), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withValues(alpha: .06))),
-            child: Row(children: [
-              Container(
-                width: 20,
-                height: 20,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: C.ok, boxShadow: [BoxShadow(color: C.ok.withValues(alpha: .5), blurRadius: 10)]),
-                child: const Icon(Icons.check_rounded, size: 14, color: C.ink),
-              ),
-              const SizedBox(width: 10),
-              Expanded(child: Text(t.title, style: sora(15, color: C.muted).copyWith(decoration: TextDecoration.lineThrough, decorationColor: C.muted))),
-              Text(fmtDur(t.takenMs), style: mono(12, color: C.faint)),
-            ]),
-          ),
+        Padding(padding: const EdgeInsets.fromLTRB(4, 6, 4, 0), child: Text('Soltaste hoy (${doneToday.length})', style: label())),
+        _Group(children: [
+          for (final t in doneToday)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
+              child: Row(children: [
+                const Icon(Icons.check_rounded, size: 18, color: C.ok),
+                const SizedBox(width: 12),
+                Expanded(child: Text(t.title, style: sans(15, color: C.muted).copyWith(decoration: TextDecoration.lineThrough, decorationColor: C.faint))),
+                Text(fmtDur(t.takenMs), style: nums(13, color: C.faint)),
+              ]),
+            ),
+        ]),
       ],
     ];
 
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, _bottomPad),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, _bottomPad),
       itemCount: children.length,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (_, i) => children[i],
     );
   }
+}
+
+/// One matte panel holding a list, with hairlines between rows instead of a card per row.
+class _Group extends StatelessWidget {
+  final List<Widget> children;
+  const _Group({required this.children});
+  @override
+  Widget build(BuildContext context) => Glass(
+        padding: EdgeInsets.zero,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Column(children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) const Divider(height: 1, thickness: 1, indent: 16, endIndent: 16, color: C.line),
+              children[i],
+            ],
+          ]),
+        ),
+      );
 }
 
 class HopeBanner extends StatelessWidget {
@@ -147,16 +177,16 @@ class HopeBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [C.violet.withValues(alpha: .18), C.sky.withValues(alpha: .1)]),
-        borderRadius: BorderRadius.circular(24),
+        color: C.violet.withValues(alpha: .10),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: C.violet.withValues(alpha: .35)),
       ),
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Tu estrella explotó, pero de la nebulosa nace otra.', style: sora(16, w: FontWeight.w600)),
+            Text('Tu estrella explotó, pero de la nebulosa nace otra.', style: serif(19, height: 1.2)),
             const SizedBox(height: 4),
-            Text('Termina $left ${left == 1 ? 'tarea más' : 'tareas más'} para encenderla.', style: sora(14, color: C.muted)),
+            Text('Termina $left ${left == 1 ? 'tarea más' : 'tareas más'} para encenderla.', style: sans(14, color: C.muted)),
           ]),
         ),
         const SizedBox(width: 12),
@@ -169,8 +199,8 @@ class HopeBanner extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: i < p ? null : Border.all(color: C.line2),
-                gradient: i < p ? const RadialGradient(center: Alignment(-.2, -.2), colors: [Colors.white, Color(0xFF9FD8FF), Color(0xFF7B6BFF)]) : null,
-                boxShadow: i < p ? const [BoxShadow(color: Color(0xFF9FD8FF), blurRadius: 14)] : null,
+                gradient: i < p ? const RadialGradient(colors: [Colors.white, C.violet]) : null,
+                boxShadow: i < p ? [BoxShadow(color: C.violet.withValues(alpha: .7), blurRadius: 12)] : null,
               ),
             ),
           ),
@@ -186,8 +216,8 @@ class _BackupNudge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
         decoration: BoxDecoration(
-          color: C.sky.withValues(alpha: .10),
-          borderRadius: BorderRadius.circular(16),
+          color: C.glass,
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(color: C.sky.withValues(alpha: .35)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -195,7 +225,7 @@ class _BackupNudge extends StatelessWidget {
             store.lastBackup == null
                 ? 'Aún no guardas un respaldo. Safari puede borrar los datos de una web que no abres seguido; guárdalo en Archivos o iCloud.'
                 : 'Hace más de una semana de tu último respaldo (${fmtDay(store.lastBackup!)}).',
-            style: sora(14, color: C.text, height: 1.4),
+            style: sans(15, color: C.text, height: 1.4),
           ),
           const SizedBox(height: 10),
           Wrap(spacing: 10, runSpacing: 8, children: [
@@ -203,38 +233,6 @@ class _BackupNudge extends StatelessWidget {
             Pill('Luego', small: true, onTap: store.snoozeBackup),
           ]),
         ]),
-      );
-}
-
-class _Warn extends StatefulWidget {
-  final String text;
-  const _Warn(this.text);
-  @override
-  State<_Warn> createState() => _WarnState();
-}
-
-class _WarnState extends State<_Warn> with SingleTickerProviderStateMixin {
-  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat(reverse: true);
-  @override
-  void dispose() {
-    c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-        animation: c,
-        builder: (_, child) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: C.hot.withValues(alpha: .12),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: C.hot.withValues(alpha: .4)),
-            boxShadow: [BoxShadow(color: C.hot.withValues(alpha: .3 * c.value), blurRadius: 28)],
-          ),
-          child: child,
-        ),
-        child: Text(widget.text, style: sora(15, w: FontWeight.w500, color: const Color(0xFFFFC9C1))),
       );
 }
 
@@ -246,22 +244,11 @@ class _Empty extends StatelessWidget {
   Widget build(BuildContext context) => Glass(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: sora(21, w: FontWeight.w600, height: 1.2)),
+          Text(title, style: serif(26, height: 1.15)),
           const SizedBox(height: 10),
-          Text(body, style: sora(15, color: C.muted, height: 1.45)),
+          Text(body, style: sans(16, color: C.muted, height: 1.45)),
           if (action != null) ...[const SizedBox(height: 16), action!],
         ]),
-      );
-}
-
-class _Dashed extends StatelessWidget {
-  final Widget child;
-  const _Dashed({required this.child});
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: C.line2)),
-        child: child,
       );
 }
 
@@ -301,76 +288,63 @@ class _TaskCardState extends State<TaskCard> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     final cat = store.catOf(t);
-    final color = cat != null ? Color(cat.color) : Colors.white.withValues(alpha: .3);
     final running = t.runningSince != null;
     final sDone = t.subs.where((s) => s.done).length;
+    final star = Theme.of(context).colorScheme.primary;
+    final meta = sans(13.5, color: C.muted);
 
     final card = AnimatedBuilder(
       animation: out,
       builder: (_, child) {
         final v = Curves.easeInCubic.transform(out.value);
-        return Opacity(
-          opacity: 1 - v,
-          child: Transform.translate(offset: Offset(0, -30 * v), child: Transform.scale(scale: 1 - .1 * v, child: child)),
-        );
+        return Opacity(opacity: 1 - v, child: Transform.translate(offset: Offset(0, -16 * v), child: child));
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 300),
-        decoration: BoxDecoration(
-          color: C.glass,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: completing ? C.ok.withValues(alpha: .5) : C.line),
-          boxShadow: completing ? [BoxShadow(color: C.ok.withValues(alpha: .35), blurRadius: 40)] : const [BoxShadow(color: Color(0x40000000), blurRadius: 24, offset: Offset(0, 10))],
-        ),
+        color: completing ? C.ok.withValues(alpha: .08) : Colors.transparent,
         child: Column(children: [
-          Stack(children: [
-            Positioned(
-              left: 0,
-              top: 16,
-              bottom: 16,
-              child: Container(
-                width: 3,
-                decoration: BoxDecoration(color: color, borderRadius: const BorderRadius.horizontal(right: Radius.circular(3)), boxShadow: [BoxShadow(color: color, blurRadius: 12)]),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-              child: Row(children: [
-                _CheckButton(done: completing, onTap: _complete),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: widget.onToggle,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
+            child: Row(children: [
+              _CheckButton(done: completing, weight: t.size, onTap: _complete),
+              const SizedBox(width: 6),
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: widget.onToggle,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(t.title,
-                          style: sora(17, w: FontWeight.w500, height: 1.3, color: completing ? C.muted : C.text)
-                              .copyWith(decoration: completing ? TextDecoration.lineThrough : null)),
-                      const SizedBox(height: 7),
-                      Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                        if (cat != null) _Tag(cat.name, color),
-                        _Meta(sizeNames[t.size]),
-                        if (t.due != null) _DueChip(t),
-                        if (t.subs.isNotEmpty) _Meta('$sDone/${t.subs.length} pasos'),
-                        if (t.repeat != Repeat.none) _Meta('↻ ${repeatNames[t.repeat]}'),
-                        if (running || t.activeMs > 0) Every(builder: (_) => _Meta(fmtClock(t.focusMs), live: running)),
+                          style: sans(17, w: FontWeight.w500, height: 1.25, color: completing ? C.muted : C.text)
+                              .copyWith(decoration: completing ? TextDecoration.lineThrough : null, decorationColor: C.muted)),
+                      const SizedBox(height: 4),
+                      Wrap(spacing: 12, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                        if (cat != null)
+                          Row(mainAxisSize: MainAxisSize.min, children: [
+                            Orb(color: Color(cat.color), size: 9),
+                            const SizedBox(width: 5),
+                            Text(cat.name, style: meta),
+                          ]),
+                        Text(sizeNames[t.size], style: meta),
+                        if (t.due != null) _DueText(t),
+                        if (t.subs.isNotEmpty) Text('$sDone de ${t.subs.length} pasos', style: meta),
+                        if (t.repeat != Repeat.none) Text('↻ ${repeatNames[t.repeat]!.toLowerCase()}', style: meta),
+                        if (running || t.activeMs > 0) Every(builder: (_) => Text(fmtClock(t.focusMs), style: nums(13.5, w: FontWeight.w500, color: running ? star : C.muted))),
                       ]),
                     ]),
                   ),
                 ),
-                const SizedBox(width: 10),
-                _RoundIcon(
-                  icon: running ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                  tint: running ? C.warn : null,
-                  label: running ? 'Pausar cronómetro' : 'Empezar cronómetro',
-                  onTap: () {
-                    if (store.haptics) HapticFeedback.lightImpact();
-                    running ? store.pause(t.id) : store.start(t.id);
-                  },
-                ),
-              ]),
-            ),
-          ]),
+              ),
+              _TimerButton(
+                running: running,
+                onTap: () {
+                  if (store.haptics) HapticFeedback.lightImpact();
+                  running ? store.pause(t.id) : store.start(t.id);
+                },
+              ),
+            ]),
+          ),
           AnimatedSize(
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeOutCubic,
@@ -383,8 +357,8 @@ class _TaskCardState extends State<TaskCard> with SingleTickerProviderStateMixin
 
     return Dismissible(
       key: ValueKey('d-${t.id}'),
-      background: _SwipeBg(left: true),
-      secondaryBackground: _SwipeBg(left: false),
+      background: const _SwipeBg(left: true),
+      secondaryBackground: const _SwipeBg(left: false),
       dismissThresholds: const {DismissDirection.startToEnd: .35, DismissDirection.endToStart: .35},
       onDismissed: (d) {
         if (d == DismissDirection.startToEnd) {
@@ -407,126 +381,107 @@ class _SwipeBg extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 22),
       alignment: left ? Alignment.centerLeft : Alignment.centerRight,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          begin: left ? Alignment.centerLeft : Alignment.centerRight,
-          end: left ? Alignment.centerRight : Alignment.centerLeft,
-          colors: [c.withValues(alpha: .35), c.withValues(alpha: 0)],
-        ),
-      ),
+      color: c.withValues(alpha: .16),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(left ? Icons.check_rounded : Icons.delete_outline_rounded, color: c),
         const SizedBox(width: 6),
-        Text(left ? 'Hecha' : 'Borrar', style: sora(14, w: FontWeight.w600, color: c)),
+        Text(left ? 'Hecha' : 'Borrar', style: sans(15, w: FontWeight.w700, color: c)),
       ]),
     );
   }
 }
 
+/// The circle you tap to finish a task. It's as big as the task weighs on you,
+/// from a pebble (Chica) to a planet (Monstruo).
 class _CheckButton extends StatelessWidget {
   final bool done;
+  final int weight;
   final VoidCallback onTap;
-  const _CheckButton({required this.done, required this.onTap});
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: 'Marcar como hecha',
-        child: GestureDetector(
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 250),
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: done ? C.ok : Colors.white.withValues(alpha: .04),
-              border: Border.all(color: done ? C.ok : C.line2, width: 1.5),
-              boxShadow: done ? [BoxShadow(color: C.ok.withValues(alpha: .8), blurRadius: 22)] : null,
-            ),
-            child: AnimatedScale(
-              scale: done ? 1 : 0,
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOutBack,
-              child: const Icon(Icons.check_rounded, color: C.ink, size: 26),
-            ),
-          ),
-        ),
-      );
-}
-
-class _RoundIcon extends StatelessWidget {
-  final IconData icon;
-  final Color? tint;
-  final String label;
-  final VoidCallback onTap;
-  const _RoundIcon({required this.icon, this.tint, required this.label, required this.onTap});
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: label,
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: tint?.withValues(alpha: .16) ?? C.glass2,
-              border: Border.all(color: tint?.withValues(alpha: .5) ?? C.line),
-            ),
-            child: Icon(icon, size: 20, color: tint ?? C.text),
-          ),
-        ),
-      );
-}
-
-class _Tag extends StatelessWidget {
-  final String text;
-  final Color color;
-  const _Tag(this.text, this.color);
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-        decoration: BoxDecoration(color: color.withValues(alpha: .18), borderRadius: BorderRadius.circular(99), border: Border.all(color: color.withValues(alpha: .45))),
-        child: Text(text, style: sora(12, w: FontWeight.w500)),
-      );
-}
-
-class _Meta extends StatelessWidget {
-  final String text;
-  final bool live;
-  final Color? tint;
-  const _Meta(this.text, {this.live = false, this.tint});
+  const _CheckButton({required this.done, required this.weight, required this.onTap});
   @override
   Widget build(BuildContext context) {
-    final c = tint ?? (live ? C.sky : null);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: c?.withValues(alpha: .14) ?? C.glass2,
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: c?.withValues(alpha: .55) ?? C.line),
-        boxShadow: live ? [BoxShadow(color: C.sky.withValues(alpha: .35), blurRadius: 10)] : null,
+    final d = 20.0 + 5.5 * (weight.clamp(1, 5) - 1);
+    return Semantics(
+      button: true,
+      label: 'Marcar como hecha',
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              width: d,
+              height: d,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: done ? C.ok : Colors.transparent,
+                border: Border.all(color: done ? C.ok : C.text.withValues(alpha: .38), width: 1.5),
+              ),
+              child: AnimatedScale(
+                scale: done ? 1 : 0,
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOutBack,
+                child: Icon(Icons.check_rounded, color: C.ink, size: d * .62),
+              ),
+            ),
+          ),
+        ),
       ),
-      child: Text(text, style: mono(11, w: FontWeight.w500, color: c != null ? Color.lerp(c, Colors.white, .5)! : C.muted)),
     );
   }
 }
 
-class _DueChip extends StatelessWidget {
+class _TimerButton extends StatelessWidget {
+  final bool running;
+  final VoidCallback onTap;
+  const _TimerButton({required this.running, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final star = Theme.of(context).colorScheme.primary;
+    return Semantics(
+      button: true,
+      label: running ? 'Pausar cronómetro' : 'Empezar cronómetro',
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: SizedBox(
+          width: 44,
+          height: 48,
+          child: Center(
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: running ? star.withValues(alpha: .14) : Colors.transparent,
+                border: Border.all(color: running ? star.withValues(alpha: .6) : C.line2),
+              ),
+              child: Icon(running ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 20, color: running ? star : C.muted),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// When it's due, in the color of how close it is: orange today, red once it's overdue.
+class _DueText extends StatelessWidget {
   final Task t;
-  const _DueChip(this.t);
+  const _DueText(this.t);
   @override
   Widget build(BuildContext context) {
     final d = t.due! - nowMs();
-    if (d < 0) return const _Meta('Vencida · ×2', tint: C.hot);
-    final label = d < 3600000
+    if (d < 0) return Text('Vencida, pesa el doble', style: sans(13.5, w: FontWeight.w500, color: C.hot));
+    final text = d < 3600000
         ? 'Vence en ${(d / 60000).ceil()} min'
         : dayKey(t.due!) == dayKey(nowMs())
-            ? 'Hoy ${fmtTime(t.due!)}'
+            ? 'Hoy a las ${fmtTime(t.due!)}'
             : 'Vence ${fmtDate(t.due!)}';
-    return _Meta(label, tint: d < 86400000 ? C.warn : null);
+    return Text(text, style: sans(13.5, w: d < 86400000 ? FontWeight.w500 : FontWeight.w400, color: d < 86400000 ? C.warn : C.muted));
   }
 }
 
@@ -565,7 +520,7 @@ class _DetailState extends State<_Detail> {
     final running = t.runningSince != null;
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: .025), border: const Border(top: BorderSide(color: C.line))),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -579,11 +534,11 @@ class _DetailState extends State<_Detail> {
           const SizedBox(height: 10),
           Wrap(spacing: 10, runSpacing: 10, children: [
             Pill('Agregar a Calendario', small: true, color: C.sky, icon: Icons.event_rounded, onTap: () => Reminders.instance.addToCalendar(t)),
-            if (t.remind) Padding(padding: const EdgeInsets.only(top: 8), child: Text(kIsWeb ? 'Agrégala al Calendario y el iPhone te avisa 1 día, 3 h, 1 h y 30 min antes.' : 'Te aviso 1 día, 3 h, 1 h y 30 min antes.', style: sora(12, color: C.faint))),
+            if (t.remind) Padding(padding: const EdgeInsets.only(top: 8), child: Text(kIsWeb ? 'Agrégala al Calendario y el iPhone te avisa 1 día, 3 h, 1 h y 30 min antes.' : 'Te aviso 1 día, 3 h, 1 h y 30 min antes.', style: sans(13, color: C.faint, height: 1.35))),
           ]),
         ],
         const SizedBox(height: 16),
-        Text('PASOS', style: label()),
+        Text('Pasos', style: label()),
         const SizedBox(height: 8),
         for (final s in t.subs)
           Padding(
@@ -602,7 +557,6 @@ class _DetailState extends State<_Detail> {
                     shape: BoxShape.circle,
                     color: s.done ? C.ok : Colors.transparent,
                     border: Border.all(color: s.done ? C.ok : C.line2, width: 1.5),
-                    boxShadow: s.done ? [BoxShadow(color: C.ok.withValues(alpha: .7), blurRadius: 12)] : null,
                   ),
                   child: s.done ? const Icon(Icons.check_rounded, size: 16, color: C.ink) : null,
                 ),
@@ -610,7 +564,7 @@ class _DetailState extends State<_Detail> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(s.text,
-                    style: sora(15, color: s.done ? C.faint : C.text).copyWith(decoration: s.done ? TextDecoration.lineThrough : null, decorationColor: C.faint)),
+                    style: sans(15, color: s.done ? C.faint : C.text).copyWith(decoration: s.done ? TextDecoration.lineThrough : null, decorationColor: C.faint)),
               ),
               GestureDetector(onTap: () => store.removeSub(t.id, s.id), child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.close_rounded, size: 18, color: C.faint))),
             ]),
@@ -630,7 +584,7 @@ class _DetailState extends State<_Detail> {
             ),
           ),
           const SizedBox(width: 8),
-          Pill('+', small: true, primary: true, onTap: () {
+          Pill('Agregar', small: true, onTap: () {
             if (sub.text.trim().isEmpty) return;
             store.addSub(t.id, sub.text.trim());
             sub.clear();
@@ -638,10 +592,10 @@ class _DetailState extends State<_Detail> {
         ]),
         if (t.subs.isEmpty) ...[
           const SizedBox(height: 8),
-          Text('Partir algo grande en pasos chicos baja la carga poco a poco.', style: sora(13, color: C.faint)),
+          Text('Partir algo grande en pasos chicos baja la carga poco a poco.', style: sans(13.5, color: C.faint)),
         ],
         const SizedBox(height: 16),
-        Text('NOTAS', style: label()),
+        Text('Notas', style: label()),
         const SizedBox(height: 8),
         _Field(
           controller: notes,
@@ -653,7 +607,7 @@ class _DetailState extends State<_Detail> {
           },
         ),
         const SizedBox(height: 16),
-        Text('TRAZA', style: label()),
+        Text('Traza', style: label()),
         const SizedBox(height: 8),
         for (var i = 0; i < t.log.length; i++)
           IntrinsicHeight(
@@ -665,7 +619,7 @@ class _DetailState extends State<_Detail> {
                   Container(
                     width: 9,
                     height: 9,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: _evColor[t.log[i].e] ?? C.faint, boxShadow: [BoxShadow(color: (_evColor[t.log[i].e] ?? C.faint).withValues(alpha: .6), blurRadius: 8)]),
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: _evColor[t.log[i].e] ?? C.faint),
                   ),
                   if (i < t.log.length - 1) Expanded(child: Container(width: 1, color: C.line2)),
                 ]),
@@ -674,10 +628,10 @@ class _DetailState extends State<_Detail> {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 5),
-                  child: Text('${_ev[t.log[i].e] ?? t.log[i].e}${t.log[i].x != null ? ': ${t.log[i].x}' : ''}', style: sora(14)),
+                  child: Text('${_ev[t.log[i].e] ?? t.log[i].e}${t.log[i].x != null ? ': ${t.log[i].x}' : ''}', style: sans(14)),
                 ),
               ),
-              Padding(padding: const EdgeInsets.only(top: 7), child: Text(fmtWhen(t.log[i].t), style: mono(11, color: C.faint))),
+              Padding(padding: const EdgeInsets.only(top: 6), child: Text(fmtWhen(t.log[i].t), style: nums(12.5, color: C.faint))),
             ]),
           ),
         const SizedBox(height: 16),
@@ -698,11 +652,11 @@ class _Kv extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .04), borderRadius: BorderRadius.circular(12), border: Border.all(color: C.line)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: C.line)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(k.toUpperCase(), style: sora(10.5, w: FontWeight.w500, color: C.muted, ls: .8)),
-          const SizedBox(height: 4),
-          live != null ? Every(builder: (_) => Text(fmtClock(live!.focusMs), style: mono(16, w: FontWeight.w500))) : Text(v ?? '', style: mono(16, w: FontWeight.w500)),
+          Text(k, style: sans(12.5, color: C.muted)),
+          const SizedBox(height: 2),
+          live != null ? Every(builder: (_) => Text(fmtClock(live!.focusMs), style: nums(17, w: FontWeight.w500))) : Text(v ?? '', style: nums(17, w: FontWeight.w500)),
         ]),
       );
 }
@@ -723,17 +677,17 @@ class _Field extends StatelessWidget {
         onSubmitted: onSubmit,
         onChanged: onChanged,
         textInputAction: lines == 1 ? TextInputAction.done : TextInputAction.newline,
-        style: sora(16),
+        style: sans(16),
         cursorColor: Theme.of(context).colorScheme.primary,
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: sora(16, color: C.faint),
+          hintStyle: sans(16, color: C.faint),
           filled: true,
-          fillColor: Colors.white.withValues(alpha: .06),
+          fillColor: Colors.white.withValues(alpha: .05),
           isDense: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: C.line)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Theme.of(context).colorScheme.primary.withValues(alpha: .6))),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: C.line)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 1.5)),
         ),
       );
 }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../star/solar_system.dart';
 import '../store.dart';
+import 'pages_goals.dart' show fire;
 import 'pages_tasks.dart';
 import 'star_explorer.dart';
 import 'theme.dart';
@@ -32,33 +33,17 @@ class StarPage extends StatelessWidget {
           child: AspectRatio(
           aspectRatio: 1,
           child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: C.line),
-              gradient: const RadialGradient(colors: [Color(0x0AFFFFFF), Color(0x03FFFFFF)]),
-            ),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), color: const Color(0x66020308)),
+            foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(28), border: Border.all(color: C.line)),
             clipBehavior: Clip.antiAlias,
             child: Stack(children: [
               Positioned.fill(child: SolarSystem(store: store)),
               Positioned(
-                top: 14,
-                left: 14,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: .4), borderRadius: BorderRadius.circular(99), border: Border.all(color: C.line)),
-                  child: Row(children: [
-                    const _RecDot(),
-                    const SizedBox(width: 7),
-                    Text('EN VIVO', style: mono(11, w: FontWeight.w500, color: C.muted)),
-                  ]),
-                ),
-              ),
-              Positioned(
                 left: 18,
                 bottom: 16,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(nebula ? 'Nebulosa' : cur.name, style: sora(30, w: FontWeight.w600, color: color, ls: -.6).copyWith(shadows: [Shadow(color: color.withValues(alpha: .6), blurRadius: 24)])),
-                  Text(nebula ? 'Nace una estrella · ${store.star.progress}/$rebirthNeed' : 'Carga ${(load * 100).round()}% · límite 100%', style: mono(12, color: C.muted)),
+                  Text(nebula ? 'Nebulosa' : cur.name, style: serif(40, color: color, height: 1.05)),
+                  Text(nebula ? 'Nace una estrella: ${store.star.progress} de $rebirthNeed' : '${(load * 100).round()}% de carga', style: nums(14, color: C.muted)),
                 ]),
               ),
               Positioned.fill(
@@ -76,9 +61,7 @@ class StarPage extends StatelessWidget {
                                 blur: true,
                                 radius: 99,
                                 padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 14),
-                                child: Text(v.$1,
-                                    style: sora(30, w: FontWeight.w600, color: v.$2 ? const Color(0xFFD6F0FF) : const Color(0xFFFFD0E8))
-                                        .copyWith(shadows: [Shadow(color: v.$2 ? C.sky : const Color(0xFFFF6BD5), blurRadius: 24)])),
+                                child: Text(v.$1, style: serif(34, color: v.$2 ? const Color(0xFFD6F0FF) : const Color(0xFFFFD0E8))),
                               ),
                             ),
                     ),
@@ -89,12 +72,12 @@ class StarPage extends StatelessWidget {
                 right: 14,
                 bottom: 16,
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
-                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: .45), borderRadius: BorderRadius.circular(99), border: Border.all(color: C.line2)),
+                  padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
+                  decoration: BoxDecoration(color: const Color(0x99000000), borderRadius: BorderRadius.circular(12), border: Border.all(color: C.line2)),
                   child: Row(children: [
-                    const Icon(Icons.zoom_out_map_rounded, size: 15, color: C.text),
+                    const Icon(Icons.zoom_out_map_rounded, size: 16, color: C.text),
                     const SizedBox(width: 6),
-                    Text('Explorar', style: sora(12.5, w: FontWeight.w600)),
+                    Text('Explorar', style: sans(14, w: FontWeight.w500)),
                   ]),
                 ),
               ),
@@ -104,10 +87,10 @@ class StarPage extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         if (nebula) ...[HopeBanner(store: store), const SizedBox(height: 14)],
-        Text('Mi estrella', style: sora(28, w: FontWeight.w600, ls: -.5)),
+        Text('Mi estrella', style: pageTitle()),
         const SizedBox(height: 6),
         Text('Cada tarea pendiente le suma carga. Las vencidas pesan el doble. Si pasa de 100% explota, y de la nebulosa nace una nueva en cuanto terminas $rebirthNeed tareas.',
-            style: sora(14, color: C.faint, height: 1.45)),
+            style: sans(15, color: C.muted, height: 1.45)),
         const SizedBox(height: 14),
         Glass(
           padding: const EdgeInsets.all(6),
@@ -118,10 +101,10 @@ class StarPage extends StatelessWidget {
         const SizedBox(height: 14),
         Glass(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('TU SISTEMA SOLAR', style: label()),
+            Text('Tu sistema solar', style: label()),
             const SizedBox(height: 12),
             if (solar.planets.isEmpty)
-              Text('Crea tipos de tareas y aparecerán como planetas girando alrededor de tu estrella.', style: sora(13, color: C.faint))
+              Text('Crea tipos de tareas y aparecerán como planetas girando alrededor de tu estrella.', style: sans(13, color: C.faint))
             else
               for (final p in solar.planets)
                 Padding(
@@ -131,14 +114,14 @@ class StarPage extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(p.name, style: sora(15, w: FontWeight.w500)),
+                        Text(p.name, style: sans(16, w: FontWeight.w500)),
                         Text(
-                          '${_kindName[p.kind]}${p.ring ? ' con anillos' : ''} · ${p.moons == 0 ? 'sin lunas' : p.moons == 1 ? '1 luna' : '${p.moons} lunas'} · ${dueLabel(p.nextDue)}',
-                          style: sora(12, color: p.urgency > .6 ? C.warn : C.faint),
+                          '${_kindName[p.kind]}${p.ring ? ' con anillos' : ''}, ${p.moons == 0 ? 'sin lunas' : p.moons == 1 ? '1 luna' : '${p.moons} lunas'}. ${dueLabel(p.nextDue)}',
+                          style: sans(13, color: p.urgency > .6 ? C.warn : C.muted),
                         ),
                       ]),
                     ),
-                    Text('${store.pctOf(p.load)}%', style: mono(12, color: C.muted)),
+                    Text('${store.pctOf(p.load)}%', style: nums(14, color: C.muted)),
                   ]),
                 ),
             const SizedBox(height: 4),
@@ -146,40 +129,19 @@ class StarPage extends StatelessWidget {
               'Cada tipo de tarea es un planeta: crece con su carga y su órbita se acerca a la estrella cuando se acerca la fecha límite. '
               'Cada subtarea pendiente es una luna. Cada tarea que terminas queda como una roca en el cinturón de asteroides '
               '(${solar.belt.length}${solar.belt.length >= maxRocks ? '+' : ''}). Si la estrella explota, los planetas salen disparados.',
-              style: sora(13, color: C.faint, height: 1.45),
+              style: sans(13.5, color: C.faint, height: 1.45),
             ),
           ]),
         ),
         const SizedBox(height: 14),
-        _Tiles([
-          ('${store.star.rebirths}', 'renacimientos', C.ok),
-          ('${store.star.supernovas}', 'supernovas', const Color(0xFFD7A8FF)),
-          ('${(load * 100).round()}%', 'carga ahora', color),
+        _Facts([
+          ('Carga ahora', '${(load * 100).round()}%', color),
+          ('Supernovas', '${store.star.supernovas}', C.violet),
+          ('Renacimientos', '${store.star.rebirths}', C.ok),
         ]),
       ],
     );
   }
-}
-
-class _RecDot extends StatefulWidget {
-  const _RecDot();
-  @override
-  State<_RecDot> createState() => _RecDotState();
-}
-
-class _RecDotState extends State<_RecDot> with SingleTickerProviderStateMixin {
-  late final c = AnimationController(vsync: this, duration: const Duration(milliseconds: 800))..repeat(reverse: true);
-  @override
-  void dispose() {
-    c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => FadeTransition(
-        opacity: Tween(begin: .3, end: 1.0).animate(c),
-        child: Container(width: 7, height: 7, decoration: const BoxDecoration(shape: BoxShape.circle, color: C.hot, boxShadow: [BoxShadow(color: C.hot, blurRadius: 8)])),
-      );
 }
 
 class _Rung extends StatelessWidget {
@@ -195,55 +157,47 @@ class _Rung extends StatelessWidget {
       duration: const Duration(milliseconds: 300),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: now ? Colors.white.withValues(alpha: .08) : Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: now ? color.withValues(alpha: .45) : Colors.transparent),
+        color: now ? color.withValues(alpha: .08) : Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: now ? color.withValues(alpha: .4) : Colors.transparent),
       ),
       child: Row(children: [
-        Orb(color: color, size: 20),
-        const SizedBox(width: 12),
+        StarDot(color: color, size: now ? 18 : 12),
+        const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(level.name, style: sora(15, w: FontWeight.w600, color: now ? color : C.text)),
+            Text(level.name, style: serif(20, color: now ? color : C.text, height: 1.15)),
             const SizedBox(height: 2),
-            Text(level.hint, style: sora(13, color: C.muted)),
+            Text(level.hint, style: sans(14, color: C.muted, height: 1.3)),
           ]),
         ),
         const SizedBox(width: 8),
-        now
-            ? Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(99)),
-                child: Text('Ahora', style: mono(11, w: FontWeight.w500, color: C.ink)),
-              )
-            : Text(range, style: mono(11, color: C.faint)),
+        Text(now ? 'Ahora' : range, style: nums(13, w: now ? FontWeight.w700 : FontWeight.w400, color: now ? color : C.faint)),
       ]),
     );
   }
 }
 
-class _Tiles extends StatelessWidget {
+/// A few figures read as a short table: what it is on the left, the number on the right.
+class _Facts extends StatelessWidget {
   final List<(String, String, Color)> items;
-  const _Tiles(this.items);
+  const _Facts(this.items);
   @override
-  Widget build(BuildContext context) => Row(children: [
-        for (var i = 0; i < items.length; i++) ...[
-          if (i > 0) const SizedBox(width: 10),
-          Expanded(
-            child: Glass(
-              radius: 16,
-              padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                FittedBox(
-                  child: Text(items[i].$1, style: mono(26, w: FontWeight.w500, color: items[i].$3).copyWith(shadows: [Shadow(color: items[i].$3.withValues(alpha: .5), blurRadius: 18)])),
-                ),
-                const SizedBox(height: 6),
-                Text(items[i].$2.toUpperCase(), style: sora(10.5, w: FontWeight.w500, color: C.muted, ls: .6)),
+  Widget build(BuildContext context) => Glass(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        child: Column(children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const Divider(height: 1, thickness: 1, color: C.line),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                Expanded(child: Text(items[i].$1, style: sans(16, color: C.muted))),
+                Text(items[i].$2, style: nums(22, w: FontWeight.w500, color: items[i].$3)),
               ]),
             ),
-          ),
-        ],
-      ]);
+          ],
+        ]),
+      );
 }
 
 /* ============================== progress ============================== */
@@ -258,15 +212,15 @@ class StatsPage extends StatelessWidget {
     final done = store.done;
     if (done.isEmpty) {
       return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, _bottomPad), children: [
-        Text('Tu progreso', style: sora(28, w: FontWeight.w600, ls: -.5)),
+        Text('Tu progreso', style: pageTitle()),
         const SizedBox(height: 14),
         Glass(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Aquí verás todo lo que soltaste.', style: sora(21, w: FontWeight.w600)),
+            Text('Aquí verás todo lo que soltaste.', style: serif(26, height: 1.15)),
             const SizedBox(height: 10),
             Text('Cuánta carga le quitaste a tu estrella, cuánto tardaste en cada cosa, tu racha de días y la historia completa. Completa tu primera tarea para empezar.',
-                style: sora(15, color: C.muted, height: 1.45)),
+                style: sans(16, color: C.muted, height: 1.45)),
             const SizedBox(height: 16),
             Pill('Ir a mis tareas', primary: true, onTap: onGoTasks),
           ]),
@@ -291,7 +245,7 @@ class StatsPage extends StatelessWidget {
       catRows.add(Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [Expanded(child: Text(name, style: sora(15))), Text('$d/${ts.length}', style: mono(12, color: C.muted))]),
+          Row(children: [Expanded(child: Text(name, style: sans(16))), Text('$d de ${ts.length}', style: nums(14, color: C.muted))]),
           const SizedBox(height: 6),
           _Bar(frac: d / ts.length, color: color),
         ]),
@@ -299,45 +253,67 @@ class StatsPage extends StatelessWidget {
     }
 
     final hist = <Widget>[];
+    var rows = <Widget>[];
     String last = '';
+    void flush() {
+      if (rows.isEmpty) return;
+      hist.add(Glass(
+        padding: EdgeInsets.zero,
+        child: Column(children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) const Divider(height: 1, thickness: 1, indent: 16, endIndent: 16, color: C.line),
+            rows[i],
+          ],
+        ]),
+      ));
+      rows = [];
+    }
+
     for (final t in done.take(80)) {
       final k = dayKey(t.completedAt!);
       if (k != last) {
-        hist.add(Padding(padding: const EdgeInsets.fromLTRB(2, 10, 0, 6), child: Text(fmtDay(t.completedAt!).toUpperCase(), style: mono(11, w: FontWeight.w500, color: C.muted))));
+        flush();
+        hist.add(Padding(padding: const EdgeInsets.fromLTRB(4, 14, 0, 8), child: Text(fmtDay(t.completedAt!), style: label())));
         last = k;
       }
       final cat = store.catOf(t);
-      hist.add(Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .04), borderRadius: BorderRadius.circular(16), border: Border.all(color: C.line)),
+      final onTime = t.due == null ? '' : (t.completedAt! <= t.due! ? ', a tiempo' : ', después del límite');
+      rows.add(Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Orb(color: cat != null ? Color(cat.color) : Colors.white, size: 8),
+            Orb(color: cat != null ? Color(cat.color) : C.muted, size: 9),
             const SizedBox(width: 10),
-            Expanded(child: Text(t.title, style: sora(15, w: FontWeight.w500))),
-            Text(fmtDur(t.takenMs), style: mono(12, color: C.ok)),
+            Expanded(child: Text(t.title, style: sans(16, w: FontWeight.w500))),
+            const SizedBox(width: 8),
+            Text(fmtDur(t.takenMs), style: nums(14, color: C.ok)),
           ]),
-          const SizedBox(height: 4),
+          const SizedBox(height: 3),
           Padding(
-            padding: const EdgeInsets.only(left: 18),
+            padding: const EdgeInsets.only(left: 19),
             child: Text(
-              '${cat?.name ?? 'Sin tipo'} · ${sizeNames[t.size]}${t.subs.isNotEmpty ? ' · ${t.subs.length} pasos' : ''} · anotada ${fmtWhen(t.createdAt)} · hecha ${fmtWhen(t.completedAt!)}${t.due != null ? (t.completedAt! <= t.due! ? ' · a tiempo' : ' · después del límite') : ''}',
-              style: mono(11, color: C.faint),
+              '${cat?.name ?? 'Sin tipo'}, ${sizeNames[t.size].toLowerCase()}${t.subs.isNotEmpty ? ', ${t.subs.length} pasos' : ''}. '
+              'Anotada ${fmtWhen(t.createdAt)}, hecha ${fmtWhen(t.completedAt!)}$onTime.',
+              style: sans(13, color: C.faint, height: 1.35),
             ),
           ),
         ]),
       ));
     }
+    flush();
 
     return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, _bottomPad), children: [
-      Text('Tu progreso', style: sora(28, w: FontWeight.w600, ls: -.5)),
+      Text('Tu progreso', style: pageTitle()),
       const SizedBox(height: 14),
-      _Tiles([('${done.length}', 'tareas hechas', C.ok), ('$freed%', 'carga soltada', Theme.of(context).colorScheme.primary), ('${store.streak}', store.streak == 1 ? 'día de racha' : 'días de racha', C.sky)]),
+      _Facts([
+        ('Tareas hechas', '${done.length}', C.ok),
+        ('Carga que soltaste', '$freed%', Theme.of(context).colorScheme.primary),
+        (store.streak == 1 ? 'Día de racha' : 'Días de racha', '${store.streak}', fire),
+      ]),
       const SizedBox(height: 14),
       Glass(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('TAREAS POR DÍA · ÚLTIMOS 7', style: label()),
+          Text('Tareas por día, esta semana', style: label()),
           const SizedBox(height: 14),
           SizedBox(
             height: 150,
@@ -345,24 +321,23 @@ class StatsPage extends StatelessWidget {
               for (var i = 0; i < 7; i++)
                 Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                    Text(perDay[i] > 0 ? '${perDay[i]}' : '', style: mono(11, w: FontWeight.w500)),
+                    Text(perDay[i] > 0 ? '${perDay[i]}' : '', style: nums(13, w: FontWeight.w500, color: i == 6 ? C.text : C.muted)),
                     const SizedBox(height: 6),
                     TweenAnimationBuilder<double>(
                       tween: Tween(begin: 0, end: perDay[i] / maxDay),
-                      duration: Duration(milliseconds: 700 + i * 60),
-                      curve: Curves.easeOutBack,
+                      duration: const Duration(milliseconds: 600),
+                      curve: Curves.easeOutCubic,
                       builder: (_, v, _) => Container(
-                        width: 22,
-                        height: max(4, 100 * v),
+                        width: 24,
+                        height: max(3, 100 * v),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(99),
-                          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: i == 6 ? [C.ok, C.sky] : [C.sky, C.violet]),
-                          boxShadow: [BoxShadow(color: (i == 6 ? C.ok : C.sky).withValues(alpha: .4), blurRadius: 14)],
+                          borderRadius: BorderRadius.circular(5),
+                          color: i == 6 ? Theme.of(context).colorScheme.primary : C.text.withValues(alpha: perDay[i] > 0 ? .32 : .1),
                         ),
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(wd[days[i].weekday - 1], style: mono(11, color: C.faint)),
+                    Text(i == 6 ? 'Hoy' : wd[days[i].weekday - 1], style: sans(13, w: i == 6 ? FontWeight.w700 : FontWeight.w400, color: i == 6 ? C.text : C.faint)),
                   ]),
                 ),
             ]),
@@ -372,7 +347,7 @@ class StatsPage extends StatelessWidget {
       const SizedBox(height: 14),
       Glass(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('TIEMPOS', style: label()),
+          Text('Tiempos', style: label()),
           const SizedBox(height: 12),
           Row(children: [
             Expanded(child: _Mini('Promedio', fmtDur(avg))),
@@ -380,15 +355,15 @@ class StatsPage extends StatelessWidget {
             Expanded(child: _Mini('Más rápida', fmtDur(fastest.takenMs))),
           ]),
           const SizedBox(height: 8),
-          _Mini('Lo más grande que soltaste', '${biggest.title} · ${sizeNames[biggest.size]}'),
+          _Mini('Lo más grande que soltaste', '${biggest.title} (${sizeNames[biggest.size].toLowerCase()})'),
         ]),
       ),
       if (catRows.isNotEmpty) ...[
         const SizedBox(height: 14),
-        Glass(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('AVANCE POR TIPO', style: label()), const SizedBox(height: 12), ...catRows])),
+        Glass(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Avance por tipo', style: label()), const SizedBox(height: 12), ...catRows])),
       ],
       const SizedBox(height: 18),
-      Text('HISTORIAL', style: label()),
+      Text('Historial', style: pageTitle().copyWith(fontSize: 26)),
       ...hist,
     ]);
   }
@@ -401,11 +376,11 @@ class _Mini extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: double.infinity,
         padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .04), borderRadius: BorderRadius.circular(12), border: Border.all(color: C.line)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: C.line)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(k.toUpperCase(), style: sora(10.5, w: FontWeight.w500, color: C.muted, ls: .6)),
-          const SizedBox(height: 4),
-          Text(v, style: mono(15, w: FontWeight.w500)),
+          Text(k, style: sans(13, color: C.muted)),
+          const SizedBox(height: 2),
+          Text(v, style: nums(16, w: FontWeight.w500)),
         ]),
       );
 }
@@ -425,7 +400,7 @@ class _Bar extends StatelessWidget {
             curve: Curves.easeOutCubic,
             builder: (_, v, _) => FractionallySizedBox(
               widthFactor: v,
-              child: Container(height: 8, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(99), boxShadow: [BoxShadow(color: color, blurRadius: 10)])),
+              child: Container(height: 8, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(99))),
             ),
           ),
         ]),

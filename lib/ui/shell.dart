@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -145,8 +146,8 @@ class _ShellState extends State<Shell> {
           big: inNebula ? '+1 chispa' : '−$pctFreed% carga',
           line: inNebula ? 'Tu nueva estrella se forma: ${store.star.phase == Phase.nebula ? store.star.progress : rebirthNeed}/$rebirthNeed' : lines[Random().nextInt(lines.length)],
           small: streak > 0 && next != null
-              ? 'Tardaste ${fmtDur(task.takenMs)} · faltan $left ${left == 1 ? 'día' : 'días'} para ${next.name}'
-              : 'Tardaste ${fmtDur(task.takenMs)}${task.activeMs > 0 ? ' enfocado' : ''} · ${store.doneToday.length} hoy${inNebula ? '' : ' · tu estrella: ${store.level.name}'}',
+              ? 'Tardaste ${fmtDur(task.takenMs)}. Faltan $left ${left == 1 ? 'día' : 'días'} para ${next.name}.'
+              : 'Tardaste ${fmtDur(task.takenMs)}${task.activeMs > 0 ? ' enfocado' : ''}. Llevas ${store.doneToday.length} hoy${inNebula ? '' : ' y tu estrella está ${store.level.name.toLowerCase()}'}.',
         );
       case Supernova():
         setState(() => tab = 1);
@@ -180,7 +181,7 @@ class _ShellState extends State<Shell> {
           color: const Color(0xFFFFD58A),
           big: goal.title,
           line: 'Lo dijiste y lo hiciste.',
-          small: '${goal.days.length} ${goal.days.length == 1 ? 'día' : 'días'} de esfuerzo · desde ${fmtDate(goal.createdAt)}',
+          small: '${goal.days.length} ${goal.days.length == 1 ? 'día' : 'días'} de esfuerzo desde el ${fmtDate(goal.createdAt)}.',
         );
       case Rebirth():
         Future.delayed(const Duration(milliseconds: 1500), () {
@@ -225,17 +226,13 @@ class _ShellState extends State<Shell> {
               bottom: false,
               child: Column(children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 10, 18, 4),
                   child: _Header(store: store, onTap: () => setState(() => tab = 1), onStreak: tab == 0 ? () => setState(() => tab = 2) : null),
                 ),
                 Expanded(
                   child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 350),
-                    switchInCurve: Curves.easeOutCubic,
-                    transitionBuilder: (child, a) => FadeTransition(
-                      opacity: a,
-                      child: SlideTransition(position: Tween(begin: const Offset(0, .02), end: Offset.zero).animate(a), child: child),
-                    ),
+                    duration: const Duration(milliseconds: 200),
+                    switchInCurve: Curves.easeOut,
                     child: KeyedSubtree(key: ValueKey(tab), child: pages[tab]),
                   ),
                 ),
@@ -243,15 +240,15 @@ class _ShellState extends State<Shell> {
             ),
             if (tab <= 2)
               Positioned(
-                right: 20,
-                bottom: bottomInset + 92,
-                child: _Fab(color: tab == 2 ? fire : Color(lvl.color), label: tab == 2 ? 'Nueva meta' : 'Nueva tarea', onTap: () => tab == 2 ? _openGoal() : _openSheet()),
+                right: 16,
+                bottom: bottomInset + _NavBar.height + 14,
+                child: _Fab(color: tab == 2 ? fire : Color(lvl.color), label: tab == 2 ? 'Nueva meta' : 'Anotar', onTap: () => tab == 2 ? _openGoal() : _openSheet()),
               ),
             Positioned(
-              left: 14,
-              right: 14,
-              bottom: bottomInset + 10,
-              child: _NavBar(tab: tab, color: Color(lvl.color), goalsPending: store.activeGoals.isNotEmpty && !store.goalDoneToday, onTap: (i) {
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _NavBar(tab: tab, color: Color(lvl.color), bottomInset: bottomInset, goalsPending: store.activeGoals.isNotEmpty && !store.goalDoneToday, onTap: (i) {
                 if (store.haptics) HapticFeedback.selectionClick();
                 setState(() => tab = i);
               }),
@@ -277,65 +274,43 @@ class _Header extends StatelessWidget {
     final color = Color(lvl.color);
     final nebula = store.star.phase == Phase.nebula;
     final load = store.load;
-    final frac = nebula ? store.star.progress / rebirthNeed : load.clamp(0.0, 1.0);
     return GestureDetector(
       onTap: onTap,
-      child: Glass(
-        blur: true,
-        padding: const EdgeInsets.fromLTRB(6, 8, 16, 8),
-        child: Row(children: [
-          Semantics(
-            button: true,
-            label: 'Explorar mi estrella',
-            child: GestureDetector(
-              onTap: () => openStarExplorer(context, store),
-              child: const SizedBox(width: 72, height: 72, child: ClipOval(child: StarView(detail: 0, zoom: 2.1))),
-            ),
+      behavior: HitTestBehavior.opaque,
+      child: Row(children: [
+        Semantics(
+          button: true,
+          label: 'Explorar mi estrella',
+          child: GestureDetector(
+            onTap: () => openStarExplorer(context, store),
+            child: const SizedBox(width: 84, height: 84, child: ClipOval(child: StarView(detail: 0, zoom: 2.1))),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                Expanded(
-                  child: AnimatedDefaultTextStyle(
-                    duration: const Duration(milliseconds: 600),
-                    style: sora(21, w: FontWeight.w600, color: color).copyWith(shadows: [Shadow(color: color.withValues(alpha: .6), blurRadius: 18)]),
-                    child: Text(lvl.name),
-                  ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+              Expanded(
+                child: AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 600),
+                  style: serif(34, color: color, height: 1.05),
+                  child: Text(nebula ? 'Nebulosa' : lvl.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
-                if (onStreak != null) ...[
-                  _StreakBadge(days: store.streak, lit: store.streakToday, onTap: onStreak!),
-                  const SizedBox(width: 10),
-                ],
-                Text(nebula ? '${store.star.progress}/$rebirthNeed' : '${(load * 100).round()}%', style: mono(17, w: FontWeight.w500)),
-              ]),
-              const SizedBox(height: 7),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(99),
-                child: Stack(children: [
-                  Container(height: 8, color: Colors.white.withValues(alpha: .09)),
-                  AnimatedFractionallySizedBox(
-                    duration: const Duration(milliseconds: 800),
-                    curve: Curves.easeOutBack,
-                    widthFactor: frac.toDouble(),
-                    child: Container(
-                      height: 8,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(99),
-                        gradient: LinearGradient(colors: [C.sky, nebula ? const Color(0xFFD7A8FF) : color]),
-                        boxShadow: [BoxShadow(color: color, blurRadius: 12)],
-                      ),
-                    ),
-                  ),
-                ]),
               ),
-              const SizedBox(height: 7),
-              Text(nebula ? 'Termina tareas para encender tu nueva estrella' : lvl.hint,
-                  style: sora(12, color: C.muted), maxLines: 2, overflow: TextOverflow.ellipsis),
+              if (onStreak != null) _StreakBadge(days: store.streak, lit: store.streakToday, onTap: onStreak!),
             ]),
-          ),
-        ]),
-      ),
+            const SizedBox(height: 6),
+            Row(children: [
+              Expanded(child: LoadScale(value: nebula ? store.star.progress / rebirthNeed : load, nebula: nebula)),
+              const SizedBox(width: 10),
+              Text(nebula ? '${store.star.progress} de $rebirthNeed' : '${(load * 100).round()}%', style: nums(15, w: FontWeight.w500)),
+            ]),
+            const SizedBox(height: 4),
+            Text(nebula ? 'Termina tareas para encender tu nueva estrella.' : lvl.hint,
+                style: sans(13.5, color: load > .75 && !nebula ? Color.lerp(C.hot, C.text, .35)! : C.muted, height: 1.3), maxLines: 2, overflow: TextOverflow.ellipsis),
+          ]),
+        ),
+      ]),
     );
   }
 }
@@ -436,7 +411,7 @@ class _StreakBadgeState extends State<_StreakBadge> with SingleTickerProviderSta
                   ),
                 ),
                 const SizedBox(width: 3),
-                Text('$days', style: mono(14, w: FontWeight.w600, color: lit && i > 0 ? Color.lerp(tip, Colors.white, .15)! : C.muted)),
+                Text('$days', style: nums(14, w: FontWeight.w600, color: lit && i > 0 ? Color.lerp(tip, Colors.white, .15)! : C.muted)),
               ]),
             );
           },
@@ -446,6 +421,7 @@ class _StreakBadgeState extends State<_StreakBadge> with SingleTickerProviderSta
   }
 }
 
+/// "Anotar": filled with your star's color, since everything you add is weight on it.
 class _Fab extends StatefulWidget {
   final Color color;
   final String label;
@@ -458,24 +434,32 @@ class _Fab extends StatefulWidget {
 class _FabState extends State<_Fab> {
   bool _down = false;
   @override
-  Widget build(BuildContext context) => GestureDetector(
-        onTapDown: (_) => setState(() => _down = true),
-        onTapCancel: () => setState(() => _down = false),
-        onTapUp: (_) => setState(() => _down = false),
-        onTap: widget.onTap,
-        child: AnimatedScale(
-          scale: _down ? .9 : 1,
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutBack,
-          child: Container(
-            width: 62,
-            height: 62,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(center: const Alignment(-.3, -.4), colors: [Colors.white, widget.color, Color.lerp(widget.color, Colors.black, .3)!], stops: const [0, .55, 1]),
-              boxShadow: [BoxShadow(color: widget.color.withValues(alpha: .6), blurRadius: 30), const BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 10))],
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        child: GestureDetector(
+          onTapDown: (_) => setState(() => _down = true),
+          onTapCancel: () => setState(() => _down = false),
+          onTapUp: (_) => setState(() => _down = false),
+          onTap: widget.onTap,
+          child: AnimatedScale(
+            scale: _down ? .94 : 1,
+            duration: const Duration(milliseconds: 120),
+            curve: Curves.easeOut,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 600),
+              height: 54,
+              padding: const EdgeInsets.fromLTRB(16, 0, 22, 0),
+              decoration: BoxDecoration(
+                color: widget.color,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 20, offset: Offset(0, 8))],
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.add_rounded, size: 24, color: C.ink),
+                const SizedBox(width: 6),
+                Text(widget.label, style: sans(17, w: FontWeight.w700, color: C.ink)),
+              ]),
             ),
-            child: Icon(Icons.add_rounded, size: 32, color: C.ink, semanticLabel: widget.label),
           ),
         ),
       );
@@ -484,9 +468,13 @@ class _FabState extends State<_Fab> {
 class _NavBar extends StatelessWidget {
   final int tab;
   final Color color;
+  final double bottomInset;
   final bool goalsPending;
   final ValueChanged<int> onTap;
-  const _NavBar({required this.tab, required this.color, required this.goalsPending, required this.onTap});
+  const _NavBar({required this.tab, required this.color, required this.bottomInset, required this.goalsPending, required this.onTap});
+
+  /// Height above the home indicator.
+  static const height = 60.0;
 
   static const _items = [
     (Icons.format_list_bulleted_rounded, 'Tareas'),
@@ -497,44 +485,51 @@ class _NavBar extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Glass(
-            blur: true,
-            radius: 26,
-            padding: const EdgeInsets.all(6),
-            child: Row(children: [
-              for (var i = 0; i < _items.length; i++)
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => onTap(i),
-                    behavior: HitTestBehavior.opaque,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      decoration: BoxDecoration(color: tab == i ? Colors.white.withValues(alpha: .1) : Colors.transparent, borderRadius: BorderRadius.circular(20)),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Stack(clipBehavior: Clip.none, children: [
-                          Icon(_items[i].$1, size: 22, color: tab == i ? color : C.faint, shadows: tab == i ? [Shadow(color: color, blurRadius: 10)] : null),
-                          if (i == 2 && goalsPending)
-                            Positioned(
-                              right: -3,
-                              top: -1,
-                              child: Container(
-                                width: 8,
-                                height: 8,
-                                decoration: const BoxDecoration(shape: BoxShape.circle, color: fire, boxShadow: [BoxShadow(color: fire, blurRadius: 6)]),
-                              ),
-                            ),
-                        ]),
-                        const SizedBox(height: 3),
-                        Text(_items[i].$2, style: sora(11, w: FontWeight.w500, color: tab == i ? color : C.faint)),
-                      ]),
-                    ),
-                  ),
+  Widget build(BuildContext context) => ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: Container(
+            padding: EdgeInsets.only(bottom: bottomInset),
+            decoration: const BoxDecoration(
+              color: Color(0xD9050710),
+              border: Border(top: BorderSide(color: C.line)),
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: SizedBox(
+                  height: height,
+                  child: Row(children: [
+                    for (var i = 0; i < _items.length; i++)
+                      Expanded(
+                        child: Semantics(
+                          button: true,
+                          selected: tab == i,
+                          label: _items[i].$2,
+                          excludeSemantics: true,
+                          child: GestureDetector(
+                            onTap: () => onTap(i),
+                            behavior: HitTestBehavior.opaque,
+                            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                              Stack(clipBehavior: Clip.none, children: [
+                                Icon(_items[i].$1, size: 23, color: tab == i ? color : C.faint),
+                                if (i == 2 && goalsPending)
+                                  Positioned(
+                                    right: -3,
+                                    top: -1,
+                                    child: Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: fire)),
+                                  ),
+                              ]),
+                              const SizedBox(height: 3),
+                              Text(_items[i].$2, style: sans(11.5, w: tab == i ? FontWeight.w700 : FontWeight.w500, color: tab == i ? color : C.faint)),
+                            ]),
+                          ),
+                        ),
+                      ),
+                  ]),
                 ),
-            ]),
+              ),
+            ),
           ),
         ),
       );

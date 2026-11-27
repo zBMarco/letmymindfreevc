@@ -9,30 +9,63 @@ import '../models.dart';
 import '../star/star_fx.dart';
 import 'pages_goals.dart' show ConstellationPainter;
 
+/// Palette. The night sky is the only background, and color means the same thing everywhere:
+/// it comes from the star's own temperature scale (see [starLevels]). Cool blue-white is calm
+/// and done, orange is soon, red is overdue or at the limit, violet is the nebula.
 class C {
-  static const bg = Color(0xFF04050D);
-  static const text = Color(0xFFEEF0FF);
-  static const muted = Color(0xFFA3A8CC);
-  static const faint = Color(0xFF6F75A0);
-  static const ink = Color(0xFF0A0B18);
-  static const glass = Color(0x0FFFFFFF);
-  static const glass2 = Color(0x1AFFFFFF);
-  static const line = Color(0x1FFFFFFF);
-  static const line2 = Color(0x3DFFFFFF);
-  static const ok = Color(0xFF7CF0B5);
-  static const warn = Color(0xFFFFC86B);
-  static const hot = Color(0xFFFF7A6B);
-  static const violet = Color(0xFFB79CFF);
+  static const bg = Color(0xFF04050D); // night sky
+  static const text = Color(0xFFEDEAF6); // starlight
+  static const muted = Color(0xFFA4A5C3);
+  static const faint = Color(0xFF6F7399);
+  static const ink = Color(0xFF080914); // text on a filled button
+  static const glass = Color(0xB3090B18); // matte panel: a dark filter over the sky
+  static const glass2 = Color(0x14FFFFFF);
+  static const line = Color(0x1AFFFFFF);
+  static const line2 = Color(0x33FFFFFF);
+  static const ok = Color(0xFFA8C6FF); // calm: a hot, blue-white star
+  static const warn = Color(0xFFFFA45C); // restless
+  static const hot = Color(0xFFFF6B5A); // at the limit
+  static const violet = Color(0xFFD7A8FF); // nebula
   static const sky = Color(0xFF7CC8FF);
 }
 
-TextStyle sora(double size, {FontWeight w = FontWeight.w400, Color color = C.text, double? height, double ls = 0}) =>
-    GoogleFonts.sora(fontSize: size, fontWeight: w, color: color, height: height, letterSpacing: ls);
+/// Alegreya Sans: a humanist sans for everything you read and tap. Its x-height is small,
+/// so sizes are scaled up to read like the rest of iOS at the same number.
+const _xh = 1.08;
 
-TextStyle mono(double size, {FontWeight w = FontWeight.w400, Color color = C.text}) =>
-    GoogleFonts.jetBrainsMono(fontSize: size, fontWeight: w, color: color, fontFeatures: const [FontFeature.tabularFigures()]);
+FontWeight _weight(FontWeight w) => w == FontWeight.w600 ? FontWeight.w700 : w; // the family has no 600
 
-TextStyle label() => sora(11.5, w: FontWeight.w600, color: C.muted, ls: 1.2);
+TextStyle sans(double size, {FontWeight w = FontWeight.w400, Color color = C.text, double? height, double ls = 0, bool italic = false}) =>
+    GoogleFonts.alegreyaSans(
+      fontSize: size * _xh,
+      fontWeight: _weight(w),
+      fontStyle: italic ? FontStyle.italic : FontStyle.normal,
+      color: color,
+      height: height,
+      letterSpacing: ls,
+      fontFeatures: const [FontFeature.liningFigures()],
+    );
+
+/// Same face with lining, tabular figures, for times, percentages and counts that change in place.
+TextStyle nums(double size, {FontWeight w = FontWeight.w400, Color color = C.text}) =>
+    sans(size, w: w, color: color).copyWith(fontFeatures: const [FontFeature.liningFigures(), FontFeature.tabularFigures()]);
+
+/// Alegreya italic: names of things in the sky (your star's state, constellations, page titles),
+/// set the way star atlases set them.
+TextStyle serif(double size, {FontWeight w = FontWeight.w500, Color color = C.text, double? height, bool italic = true}) => GoogleFonts.alegreya(
+      fontSize: size,
+      fontWeight: w,
+      fontStyle: italic ? FontStyle.italic : FontStyle.normal,
+      color: color,
+      height: height,
+      fontFeatures: const [FontFeature.liningFigures()],
+    );
+
+/// Section heading inside a page.
+TextStyle label() => serif(17, color: C.muted);
+
+/// Page title.
+TextStyle pageTitle() => serif(34, height: 1.1);
 
 ThemeData buildTheme() => ThemeData(
       brightness: Brightness.dark,
@@ -42,7 +75,8 @@ ThemeData buildTheme() => ThemeData(
       highlightColor: Colors.transparent,
     );
 
-/// Frosted glass panel. [blur] only where it matters (header, nav, sheets) to keep scrolling smooth.
+/// Matte panel over the sky. Its rim is lit from above, where your star is.
+/// [blur] only where it matters (nav, sheets, overlays) to keep scrolling smooth.
 class Glass extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
@@ -50,29 +84,54 @@ class Glass extends StatelessWidget {
   final bool blur;
   final Color? tint;
   final Color? border;
-  const Glass({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.radius = 24, this.blur = false, this.tint, this.border});
+  const Glass({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.radius = 20, this.blur = false, this.tint, this.border});
 
   @override
   Widget build(BuildContext context) {
-    final box = Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: tint ?? (blur ? const Color(0x8C0E1024) : C.glass),
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: border ?? C.line),
-        boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 32, offset: Offset(0, 12))],
+    final r = BorderRadius.circular(radius);
+    final box = CustomPaint(
+      foregroundPainter: border == null ? RimPainter(radius) : null,
+      child: Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: tint ?? (blur ? const Color(0xC7070913) : C.glass),
+          borderRadius: r,
+          border: border != null ? Border.all(color: border!) : null,
+        ),
+        child: child,
       ),
-      child: child,
     );
     if (!blur) return box;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22), child: box),
-    );
+    return ClipRRect(borderRadius: r, child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22), child: box));
   }
 }
 
-/// Pill button with spring press.
+/// 1px outline that is brighter on top and fades toward the bottom, like a rim lit from above.
+class RimPainter extends CustomPainter {
+  final double radius;
+  final double top, bottom;
+  const RimPainter(this.radius, {this.top = .16, this.bottom = .035});
+  @override
+  void paint(Canvas canvas, Size s) {
+    final rect = (Offset.zero & s).deflate(.5);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, Radius.circular(radius)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.white.withValues(alpha: top), Colors.white.withValues(alpha: bottom)],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant RimPainter old) => old.radius != radius || old.top != top || old.bottom != bottom;
+}
+
+/// Button. [primary] is filled with your star's color; the rest are outlined.
 class Pill extends StatefulWidget {
   final String text;
   final VoidCallback? onTap;
@@ -92,30 +151,30 @@ class _PillState extends State<Pill> {
     final accent = widget.color;
     final star = Theme.of(context).colorScheme.primary;
     final fg = widget.primary ? C.ink : (accent ?? C.text);
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _down = true),
-      onTapCancel: () => setState(() => _down = false),
-      onTapUp: (_) => setState(() => _down = false),
-      onTap: widget.onTap,
-      child: AnimatedScale(
-        scale: _down ? .94 : 1,
-        duration: const Duration(milliseconds: 160),
-        curve: Curves.easeOutBack,
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: widget.small ? 14 : 20, vertical: widget.small ? 9 : 13),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            gradient: widget.primary
-                ? LinearGradient(colors: [star, Color.lerp(star, Colors.white, .55)!], begin: Alignment.topLeft, end: Alignment.bottomRight)
-                : null,
-            color: widget.primary ? null : (accent != null ? accent.withValues(alpha: .14) : C.glass2),
-            border: Border.all(color: widget.primary ? Colors.transparent : (accent?.withValues(alpha: .5) ?? C.line2)),
-            boxShadow: widget.primary ? [BoxShadow(color: star.withValues(alpha: .45), blurRadius: 24)] : null,
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: _down ? .96 : 1,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          child: Container(
+            constraints: BoxConstraints(minHeight: widget.small ? 38 : 48),
+            padding: EdgeInsets.symmetric(horizontal: widget.small ? 14 : 22),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(widget.small ? 12 : 14),
+              color: widget.primary ? star : (accent != null ? accent.withValues(alpha: .10) : Colors.transparent),
+              border: widget.primary ? null : Border.all(color: accent?.withValues(alpha: .45) ?? C.line2),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (widget.icon != null) ...[Icon(widget.icon, size: widget.small ? 16 : 19, color: fg), const SizedBox(width: 7)],
+              Text(widget.text, style: sans(widget.small ? 14.5 : 16.5, w: FontWeight.w500, color: fg)),
+            ]),
           ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (widget.icon != null) ...[Icon(widget.icon, size: widget.small ? 16 : 18, color: fg), const SizedBox(width: 6)],
-            Text(widget.text, style: sora(widget.small ? 14 : 16, w: FontWeight.w600, color: fg)),
-          ]),
         ),
       ),
     );
@@ -131,27 +190,32 @@ class Chip2 extends StatelessWidget {
   const Chip2(this.text, {super.key, this.on = false, this.dot, this.count, required this.onTap});
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: on ? Colors.white.withValues(alpha: .92) : C.glass2,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: on ? Colors.transparent : C.line),
+    return Semantics(
+      button: true,
+      selected: on,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: on ? C.text : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: on ? C.text : C.line2),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (dot != null) ...[Orb(color: dot!, size: 10), const SizedBox(width: 7)],
+            Text(text, style: sans(14.5, w: FontWeight.w500, color: on ? C.ink : C.text)),
+            if (count != null) ...[const SizedBox(width: 6), Text(count!, style: nums(13, color: on ? C.ink.withValues(alpha: .6) : C.faint))],
+          ]),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (dot != null) ...[Orb(color: dot!, size: 10), const SizedBox(width: 7)],
-          Text(text, style: sora(14, w: FontWeight.w500, color: on ? C.ink : C.text)),
-          if (count != null) ...[const SizedBox(width: 6), Text(count!, style: mono(12, color: on ? C.ink : C.muted))],
-        ]),
       ),
     );
   }
 }
 
-/// Glowing sphere (categories, planets, legend dots).
+/// A planet: matte, lit from one side by your star. Types of tasks, goals and legend dots.
+/// Planets reflect light and don't glow; only stars do (see [StarDot]).
 class Orb extends StatelessWidget {
   final Color color;
   final double size;
@@ -162,19 +226,93 @@ class Orb extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: RadialGradient(center: const Alignment(-.35, -.35), colors: [Colors.white.withValues(alpha: .85), color, Color.lerp(color, Colors.black, .35)!], stops: const [0, .45, 1]),
-          boxShadow: [BoxShadow(color: color.withValues(alpha: .7), blurRadius: size * .7)],
+          gradient: RadialGradient(
+            center: const Alignment(-.45, -.55),
+            radius: 1.05,
+            colors: [Color.lerp(color, Colors.white, .45)!, color, Color.lerp(color, C.bg, .82)!],
+            stops: const [0, .42, 1],
+          ),
         ),
       );
 }
 
-/// iOS-style switch tinted with the "ok" green.
+/// A star: it gives off its own light, so it glows. Used for your star's states.
+class StarDot extends StatelessWidget {
+  final Color color;
+  final double size;
+  const StarDot({super.key, required this.color, this.size = 18});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(colors: [Color.lerp(color, Colors.white, .7)!, color], stops: const [0, 1]),
+          boxShadow: [BoxShadow(color: color.withValues(alpha: .55), blurRadius: size * .8)],
+        ),
+      );
+}
+
+/// Your load read on the star's own temperature scale: one segment per state in [starLevels],
+/// lit up to where your tasks weigh now. In the nebula it counts the tasks left to rebirth.
+class LoadScale extends StatelessWidget {
+  final double value;
+  final bool nebula;
+  final double height;
+  const LoadScale({super.key, required this.value, required this.nebula, this.height = 6});
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(end: value),
+        duration: const Duration(milliseconds: 900),
+        curve: Curves.easeOutCubic,
+        builder: (_, v, _) => CustomPaint(size: Size(double.infinity, height + 8), painter: _ScalePainter(v, nebula, height)),
+      );
+}
+
+class _ScalePainter extends CustomPainter {
+  final double v;
+  final bool nebula;
+  final double h;
+  _ScalePainter(this.v, this.nebula, this.h);
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    const gap = 3.0;
+    final y = (s.height - h) / 2;
+    final segs = nebula
+        ? [for (var i = 0; i < 3; i++) (i / 3, (i + 1) / 3, C.violet)]
+        : [for (var i = 0; i < 4; i++) (i == 0 ? 0.0 : starLevels[i - 1].max, starLevels[i].max, Color(starLevels[i].color))];
+    final fill = v.clamp(0.0, 1.0);
+    for (var i = 0; i < segs.length; i++) {
+      final (a, b, c) = segs[i];
+      final x0 = a * s.width + (i == 0 ? 0 : gap / 2);
+      final x1 = b * s.width - (i == segs.length - 1 ? 0 : gap / 2);
+      final r = Radius.circular(h / 2);
+      canvas.drawRRect(RRect.fromLTRBR(x0, y, x1, y + h, r), Paint()..color = c.withValues(alpha: .16));
+      if (fill > a) {
+        final xe = min(x1, fill * s.width);
+        if (xe > x0) canvas.drawRRect(RRect.fromLTRBR(x0, y, xe, y + h, r), Paint()..color = c);
+      }
+    }
+    if (!nebula) {
+      // where the needle sits on the scale
+      final x = (fill * s.width).clamp(1.0, s.width - 1);
+      canvas.drawRRect(RRect.fromLTRBR(x - 1, 0, x + 1, s.height, const Radius.circular(1)), Paint()..color = C.text);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScalePainter old) => old.v != v || old.nebula != nebula || old.h != h;
+}
+
+/// iOS-style switch tinted with your star's color.
 class Toggle extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
   const Toggle({super.key, required this.value, required this.onChanged});
   @override
-  Widget build(BuildContext context) => Switch.adaptive(value: value, onChanged: onChanged, activeTrackColor: C.ok, activeThumbColor: Colors.white);
+  Widget build(BuildContext context) =>
+      Switch.adaptive(value: value, onChanged: onChanged, activeTrackColor: Theme.of(context).colorScheme.primary, activeThumbColor: Colors.white);
 }
 
 /// Live night sky behind the whole app, tinted by the star's current color.

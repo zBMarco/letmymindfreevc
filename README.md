@@ -68,7 +68,7 @@ lib/
   store.dart                 lógica: carga, supernova, renacimiento, repetitivas, guardado
   services/reminders.dart    notificaciones y Calendario
   star/star_fx.dart          animación de la estrella (uniforms del shader y cámara)
-  ui/                        pantallas, hoja de tarea, metas y racha, celebración, tema de cristal
+  ui/                        pantallas, hoja de tarea, metas y racha, celebración, tema (colores, letras, paneles)
 shaders/star.frag            la estrella
 test/                        pruebas de la lógica
 ```

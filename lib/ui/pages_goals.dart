@@ -38,9 +38,9 @@ class _GoalsPageState extends State<GoalsPage> {
       ..showSnackBar(SnackBar(
         behavior: SnackBarBehavior.floating,
         margin: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(context).padding.bottom + 90),
-        backgroundColor: const Color(0xE6181A38),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: C.line2)),
-        content: Text('Meta borrada.', style: sora(14)),
+        backgroundColor: const Color(0xF00C0E1C),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: C.line2)),
+        content: Text('Meta borrada.', style: sans(15)),
         action: SnackBarAction(label: 'Deshacer', textColor: const Color(0xFFFFD58A), onPressed: () => store.restoreGoal(removed)),
       ));
   }
@@ -50,24 +50,24 @@ class _GoalsPageState extends State<GoalsPage> {
     final active = store.activeGoals;
     final achieved = store.achievedGoals;
     final children = <Widget>[
-      Text('Mis metas', style: sora(28, w: FontWeight.w600, ls: -.5)),
-      Text('Lo que quieres lograr, siempre a la vista. Tu racha crece cada día que completas al menos una tarea.', style: sora(14, color: C.faint, height: 1.45)),
+      Text('Mis metas', style: pageTitle()),
+      Text('Lo que quieres lograr, siempre a la vista. Tu racha crece cada día que completas al menos una tarea.', style: sans(15, color: C.muted, height: 1.45)),
       _StreakHero(store: store),
       _NextReward(store: store),
       if (active.isEmpty)
         Glass(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(achieved.isEmpty ? '¿Qué quieres lograr?' : 'Todas tus metas están cumplidas.', style: sora(21, w: FontWeight.w600, height: 1.2)),
+            Text(achieved.isEmpty ? '¿Qué quieres lograr?' : 'Todas tus metas están cumplidas.', style: serif(26, height: 1.15)),
             const SizedBox(height: 10),
             Text('Escribe tus metas y para qué las quieres. Cada día que avances en una, márcala: así nunca se te olvidan. Y cada día que completas una tarea, tu racha dibuja constelaciones en tu cielo.',
-                style: sora(15, color: C.muted, height: 1.45)),
+                style: sans(16, color: C.muted, height: 1.45)),
             const SizedBox(height: 16),
             Pill(achieved.isEmpty ? 'Escribir mi primera meta' : 'Nueva meta', primary: true, onTap: widget.onAdd),
           ]),
         )
       else ...[
-        Padding(padding: const EdgeInsets.only(top: 4), child: Text('EN CAMINO · ${active.length}', style: label())),
+        Padding(padding: const EdgeInsets.only(top: 4), child: Text('En camino (${active.length})', style: label())),
         for (final g in active)
           GoalCard(
             key: ValueKey(g.id),
@@ -78,19 +78,17 @@ class _GoalsPageState extends State<GoalsPage> {
             onEdit: () => widget.onEdit(g),
             onDelete: () => _delete(g),
           ),
-        Text('Toca el círculo cuando hoy avances en esa meta. Toca la tarjeta para ver opciones.', style: sora(13, color: C.faint, height: 1.45)),
+        Text('Toca el círculo cuando hoy avances en esa meta. Toca la meta para lograrla, editarla o borrarla.', style: sans(13, color: C.faint, height: 1.4)),
       ],
       if (achieved.isNotEmpty) ...[
         GestureDetector(
           onTap: () => setState(() => showAchieved = !showAchieved),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: C.line2)),
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
             child: Row(children: [
-              const Icon(Icons.emoji_events_rounded, size: 18, color: Color(0xFFFFD58A)),
-              const SizedBox(width: 8),
-              Expanded(child: Text('Metas logradas · ${achieved.length}', style: sora(14, w: FontWeight.w500, color: C.muted))),
-              Text(showAchieved ? 'Ocultar' : 'Ver', style: mono(12, color: C.muted)),
+              Expanded(child: Text('Metas logradas (${achieved.length})', style: label())),
+              Text(showAchieved ? 'Ocultar' : 'Ver', style: sans(14, w: FontWeight.w500, color: C.muted)),
             ]),
           ),
         ),
@@ -98,14 +96,14 @@ class _GoalsPageState extends State<GoalsPage> {
           for (final g in achieved)
             Container(
               padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-              decoration: BoxDecoration(color: Colors.white.withValues(alpha: .035), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x33FFD58A))),
+              decoration: BoxDecoration(color: C.glass, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x33FFD58A))),
               child: Row(children: [
-                const Icon(Icons.emoji_events_rounded, size: 22, color: Color(0xFFFFD58A), shadows: [Shadow(color: Color(0xFFFFD58A), blurRadius: 12)]),
+                const Icon(Icons.emoji_events_rounded, size: 22, color: Color(0xFFFFD58A)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(g.title, style: sora(15, w: FontWeight.w500)),
-                    Text('Lograda ${fmtDate(g.achievedAt!)} · ${g.days.length} ${_daysWord(g.days.length)} de esfuerzo', style: mono(11, color: C.faint)),
+                    Text(g.title, style: sans(16, w: FontWeight.w500)),
+                    Text('Lograda el ${fmtDate(g.achievedAt!)}, tras ${g.days.length} ${_daysWord(g.days.length)} de esfuerzo', style: sans(13, color: C.faint)),
                   ]),
                 ),
                 IconButton(
@@ -169,19 +167,17 @@ class _StreakHero extends StatelessWidget {
                 tween: Tween(end: streak.toDouble()),
                 duration: const Duration(milliseconds: 900),
                 curve: Curves.easeOutCubic,
-                builder: (_, v, _) => Text('${v.round()}',
-                    style: mono(46, w: FontWeight.w600, color: hot ? fire : C.faint).copyWith(height: 1, shadows: hot ? [Shadow(color: fire.withValues(alpha: .7), blurRadius: 24)] : null)),
+                builder: (_, v, _) => Text('${v.round()}', style: serif(52, w: FontWeight.w500, color: hot ? fire : C.faint, height: 1)),
               ),
-              const SizedBox(height: 4),
-              Text('${_daysWord(streak)} de racha'.toUpperCase(), style: sora(11, w: FontWeight.w600, color: C.muted, ls: 1.2)),
+              Text('${_daysWord(streak)} de racha', style: sans(15, color: C.muted)),
             ]),
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text('RÉCORD', style: sora(10, w: FontWeight.w600, color: C.faint, ls: 1)),
-            Text('$best', style: mono(20, w: FontWeight.w500, color: const Color(0xFFFFD58A))),
+            Text('Récord', style: sans(13, color: C.faint)),
+            Text('$best', style: nums(20, w: FontWeight.w500, color: const Color(0xFFFFD58A))),
             const SizedBox(height: 6),
-            Text('CONSTELACIONES', style: sora(10, w: FontWeight.w600, color: C.faint, ls: 1)),
-            Text('${store.unlockedRewards.length}/${rewards.length}', style: mono(20, w: FontWeight.w500, color: C.sky)),
+            Text('Constelaciones', style: sans(13, color: C.faint)),
+            Text('${store.unlockedRewards.length} de ${rewards.length}', style: nums(20, w: FontWeight.w500, color: C.sky)),
           ]),
         ]),
         const SizedBox(height: 16),
@@ -195,7 +191,7 @@ class _StreakHero extends StatelessWidget {
                 final isToday = i == 6;
                 final on = days.contains(k);
                 return Column(children: [
-                  Text(isToday ? 'HOY' : _wd[d.weekday - 1], style: sora(11, w: FontWeight.w600, color: isToday ? C.text : C.faint)),
+                  Text(isToday ? 'Hoy' : _wd[d.weekday - 1], style: sans(13, w: isToday ? FontWeight.w700 : FontWeight.w400, color: isToday ? C.text : C.faint)),
                   const SizedBox(height: 6),
                   AnimatedContainer(
                     duration: const Duration(milliseconds: 400),
@@ -206,7 +202,6 @@ class _StreakHero extends StatelessWidget {
                       shape: BoxShape.circle,
                       color: on ? fire : Colors.white.withValues(alpha: .05),
                       border: Border.all(color: on ? fire : (isToday ? C.line2 : C.line), width: isToday && !on ? 1.6 : 1),
-                      boxShadow: on ? [BoxShadow(color: fire.withValues(alpha: .6), blurRadius: 14)] : null,
                     ),
                     child: on ? const Icon(Icons.local_fire_department_rounded, size: 17, color: C.ink) : null,
                   ),
@@ -215,7 +210,7 @@ class _StreakHero extends StatelessWidget {
             ),
         ]),
         const SizedBox(height: 14),
-        Text(status, style: sora(13.5, w: FontWeight.w500, color: statusColor, height: 1.35)),
+        Text(status, style: sans(14.5, w: FontWeight.w500, color: statusColor, height: 1.35)),
       ]),
     );
   }
@@ -269,7 +264,7 @@ class _NextReward extends StatelessWidget {
     final streak = store.streak;
     if (next == null) {
       return Glass(
-        child: Text('Completaste todas las constelaciones. Tu cielo está lleno. Sigue así.', style: sora(15, w: FontWeight.w500, color: const Color(0xFFFFE08A))),
+        child: Text('Completaste todas las constelaciones. Tu cielo está lleno. Sigue así.', style: serif(20, color: const Color(0xFFFFE08A), height: 1.25)),
       );
     }
     final idx = rewards.indexOf(next);
@@ -284,11 +279,10 @@ class _NextReward extends StatelessWidget {
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('PRÓXIMA RECOMPENSA', style: label()),
-            const SizedBox(height: 4),
-            Text(next.name, style: sora(22, w: FontWeight.w600, color: color).copyWith(shadows: [Shadow(color: color.withValues(alpha: .5), blurRadius: 16)])),
+            Text('Próxima constelación', style: sans(13.5, color: C.muted)),
+            Text(next.name, style: serif(26, color: color, height: 1.15)),
             const SizedBox(height: 2),
-            Text('Faltan $left ${_daysWord(left)} · se gana a los ${next.days}', style: mono(12, color: C.muted)),
+            Text('Faltan $left ${_daysWord(left)}. Se gana a los ${next.days}.', style: sans(14, color: C.muted)),
             const SizedBox(height: 10),
             ClipRRect(
               borderRadius: BorderRadius.circular(99),
@@ -300,17 +294,13 @@ class _NextReward extends StatelessWidget {
                   widthFactor: max(frac, .02),
                   child: Container(
                     height: 7,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(99),
-                      gradient: LinearGradient(colors: [fire, color]),
-                      boxShadow: [BoxShadow(color: color, blurRadius: 10)],
-                    ),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: color),
                   ),
                 ),
               ]),
             ),
             const SizedBox(height: 8),
-            Text('Cada día de racha enciende una estrella.', style: sora(12, color: C.faint)),
+            Text('Cada día de racha enciende una estrella.', style: sans(13, color: C.faint)),
           ]),
         ),
       ]),
@@ -360,7 +350,7 @@ class _GoalCardState extends State<GoalCard> with SingleTickerProviderStateMixin
       final t = DateTime.fromMillisecondsSinceEpoch(g.target!);
       final daysLeft = DateTime(t.year, t.month, t.day).difference(DateTime(now.year, now.month, now.day)).inDays;
       if (daysLeft > 1) {
-        targetText = 'para el ${fmtDate(g.target!)} · faltan $daysLeft días';
+        targetText = 'para el ${fmtDate(g.target!)}, faltan $daysLeft días';
         if (daysLeft <= 7) targetColor = C.warn;
       } else if (daysLeft == 1) {
         targetText = 'para mañana';
@@ -379,10 +369,9 @@ class _GoalCardState extends State<GoalCard> with SingleTickerProviderStateMixin
         duration: const Duration(milliseconds: 300),
         padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
         decoration: BoxDecoration(
-          color: done ? color.withValues(alpha: .08) : C.glass,
-          borderRadius: BorderRadius.circular(22),
+          color: done ? Color.alphaBlend(color.withValues(alpha: .08), C.glass) : C.glass,
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(color: done ? color.withValues(alpha: .45) : C.line),
-          boxShadow: done ? [BoxShadow(color: color.withValues(alpha: .15), blurRadius: 30)] : null,
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -390,15 +379,15 @@ class _GoalCardState extends State<GoalCard> with SingleTickerProviderStateMixin
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(g.title, style: sora(17, w: FontWeight.w600, height: 1.25)),
+                Text(g.title, style: sans(18, w: FontWeight.w500, height: 1.25)),
                 if (g.why.isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  Text('Para qué: ${g.why}', style: sora(13.5, color: C.muted, height: 1.4).copyWith(fontStyle: FontStyle.italic)),
+                  Text(g.why, style: serif(16, w: FontWeight.w400, color: C.muted, height: 1.35)),
                 ],
                 const SizedBox(height: 8),
                 Wrap(spacing: 10, runSpacing: 4, children: [
-                  Text('cumplida ${g.days.length} ${_daysWord(g.days.length)}', style: mono(12, color: C.faint)),
-                  if (targetText != null) Text(targetText, style: mono(12, color: targetColor)),
+                  Text('cumplida ${g.days.length} ${_daysWord(g.days.length)}', style: sans(13.5, color: C.faint)),
+                  if (targetText != null) Text(targetText, style: sans(13.5, color: targetColor)),
                 ]),
               ]),
             ),
@@ -416,7 +405,6 @@ class _GoalCardState extends State<GoalCard> with SingleTickerProviderStateMixin
                     decoration: BoxDecoration(
                       color: on ? color : Colors.white.withValues(alpha: .07),
                       borderRadius: BorderRadius.circular(99),
-                      boxShadow: on ? [BoxShadow(color: color.withValues(alpha: .6), blurRadius: 6)] : null,
                     ),
                   );
                 }),
@@ -425,7 +413,7 @@ class _GoalCardState extends State<GoalCard> with SingleTickerProviderStateMixin
             ],
           ]),
           const SizedBox(height: 4),
-          Text('últimas 2 semanas', style: sora(10.5, color: C.faint)),
+          Text('últimas 2 semanas', style: sans(12, color: C.faint)),
           AnimatedSize(
             duration: const Duration(milliseconds: 250),
             curve: Curves.easeOutCubic,
@@ -486,13 +474,12 @@ class _DayCheck extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: done ? color : Colors.white.withValues(alpha: .04),
                 border: Border.all(color: done ? color : C.line2, width: 1.5),
-                boxShadow: done ? [BoxShadow(color: color.withValues(alpha: .8), blurRadius: 22)] : null,
               ),
               child: done
                   ? const Icon(Icons.check_rounded, color: C.ink, size: 30)
                   : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       const Icon(Icons.add_rounded, size: 20, color: C.muted),
-                      Text('HOY', style: sora(9, w: FontWeight.w600, color: C.muted, ls: .8)),
+                      Text('Hoy', style: sans(11, w: FontWeight.w700, color: C.muted)),
                     ]),
             ),
           ),
@@ -511,10 +498,10 @@ class _Sky extends StatelessWidget {
     final best = store.bestStreak;
     return Glass(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('TU CIELO · CONSTELACIONES GANADAS', style: label()),
+        Text('Tu cielo', style: serif(26, height: 1.1)),
         const SizedBox(height: 6),
         Text('Cada racha que alcanzas te da una constelación para siempre, y aparece brillando en el cielo de fondo de la app.',
-            style: sora(13, color: C.faint, height: 1.45)),
+            style: sans(14, color: C.muted, height: 1.45)),
         const SizedBox(height: 14),
         GridView.count(
           crossAxisCount: 3,
@@ -533,17 +520,17 @@ class _Sky extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
                     decoration: BoxDecoration(
-                      color: got ? color.withValues(alpha: .07) : Colors.white.withValues(alpha: .025),
-                      borderRadius: BorderRadius.circular(16),
+                      color: got ? color.withValues(alpha: .07) : Colors.transparent,
+                      borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: got ? color.withValues(alpha: .35) : C.line),
                     ),
                     child: Column(children: [
                       Expanded(child: Opacity(opacity: got ? 1 : .35, child: Constellation(reward: r, lit: got ? r.pts.length : 0))),
                       const SizedBox(height: 4),
-                      Text(got ? r.name : '???', style: sora(12, w: FontWeight.w600, color: got ? color : C.faint), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(got ? r.name : 'Por ganar', style: serif(15, color: got ? color : C.faint), maxLines: 1, overflow: TextOverflow.ellipsis),
                       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                         if (!got) const Padding(padding: EdgeInsets.only(right: 3), child: Icon(Icons.lock_rounded, size: 10, color: C.faint)),
-                        Text('${r.days} días', style: mono(10, color: C.faint)),
+                        Text('${r.days} días', style: nums(12, color: C.faint)),
                       ]),
                     ]),
                   ),
@@ -763,7 +750,7 @@ class _RewardOverlayState extends State<_RewardOverlay> with TickerProviderState
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Opacity(
                         opacity: text,
-                        child: Text(widget.replay ? 'CONSTELACIÓN GANADA' : '¡NUEVA CONSTELACIÓN!', style: sora(13, w: FontWeight.w700, color: color, ls: 2.2)),
+                        child: Text(widget.replay ? 'Constelación ganada' : '¡Nueva constelación!', style: sans(16, w: FontWeight.w700, color: color)),
                       ),
                       const SizedBox(height: 12),
                       SizedBox(
@@ -777,7 +764,7 @@ class _RewardOverlayState extends State<_RewardOverlay> with TickerProviderState
                         child: Opacity(
                           opacity: text.clamp(0.0, 1.0),
                           child: Column(children: [
-                            Text(r.name, textAlign: TextAlign.center, style: sora(42, w: FontWeight.w600, color: Colors.white, ls: -1).copyWith(shadows: [Shadow(color: color, blurRadius: 30)])),
+                            Text(r.name, textAlign: TextAlign.center, style: serif(46, color: Colors.white, height: 1.05).copyWith(shadows: [Shadow(color: color, blurRadius: 30)])),
                             const SizedBox(height: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
@@ -785,18 +772,18 @@ class _RewardOverlayState extends State<_RewardOverlay> with TickerProviderState
                               child: Row(mainAxisSize: MainAxisSize.min, children: [
                                 const Icon(Icons.local_fire_department_rounded, size: 18, color: fire),
                                 const SizedBox(width: 6),
-                                Text('${r.days} días seguidos', style: mono(15, w: FontWeight.w500, color: fire)),
+                                Text('${r.days} días seguidos', style: nums(15, w: FontWeight.w500, color: fire)),
                               ]),
                             ),
                             const SizedBox(height: 14),
-                            Text(r.line, textAlign: TextAlign.center, style: sora(17, w: FontWeight.w500, height: 1.35)),
+                            Text(r.line, textAlign: TextAlign.center, style: sans(17, w: FontWeight.w500, height: 1.35)),
                             const SizedBox(height: 10),
-                            Text('Ya brilla en el cielo de tu app.', textAlign: TextAlign.center, style: sora(13, color: C.muted)),
+                            Text('Ya brilla en el cielo de tu app.', textAlign: TextAlign.center, style: sans(14, color: C.muted)),
                           ]),
                         ),
                       ),
                       const SizedBox(height: 26),
-                      Opacity(opacity: ((v - .85) / .15).clamp(0.0, 1.0), child: Text('Toca para seguir', style: mono(12, color: C.faint))),
+                      Opacity(opacity: ((v - .85) / .15).clamp(0.0, 1.0), child: Text('Toca para seguir', style: sans(13, color: C.faint))),
                     ]),
                   ),
                 ),
@@ -901,7 +888,7 @@ class _GoalSheetState extends State<_GoalSheet> {
           top: false,
           child: Column(children: [
             Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-              CupertinoButton(child: Text('Listo', style: sora(16, w: FontWeight.w600, color: Theme.of(context).colorScheme.primary)), onPressed: () => Navigator.of(ctx).pop()),
+              CupertinoButton(child: Text('Listo', style: sans(16, w: FontWeight.w600, color: Theme.of(context).colorScheme.primary)), onPressed: () => Navigator.of(ctx).pop()),
             ]),
             Expanded(
               child: CupertinoTheme(
@@ -938,16 +925,16 @@ class _GoalSheetState extends State<_GoalSheet> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Center(child: Container(width: 40, height: 5, decoration: BoxDecoration(color: C.line2, borderRadius: BorderRadius.circular(99)))),
                 const SizedBox(height: 12),
-                Text(widget.edit != null ? 'Editar meta' : '¿Qué quieres lograr?', style: sora(24, w: FontWeight.w600)),
+                Text(widget.edit != null ? 'Editar meta' : '¿Qué quieres lograr?', style: serif(30, height: 1.1)),
                 const SizedBox(height: 14),
                 GlassField(controller: title, hint: 'Ej. Hacer ejercicio, aprender inglés', onSubmit: (_) => _save()),
-                if (error != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(error!, style: sora(13, color: C.hot))),
+                if (error != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(error!, style: sans(13, color: C.hot))),
                 const SizedBox(height: 18),
-                Text('PARA QUÉ (TE LO RECUERDA CADA DÍA)', style: label()),
+                Text('Para qué (te lo recuerda cada día)', style: label()),
                 const SizedBox(height: 8),
                 GlassField(controller: why, hint: 'Ej. Sentirme con energía y dormir mejor', lines: 2),
                 const SizedBox(height: 18),
-                Text('COLOR', style: label()),
+                Text('Color', style: label()),
                 const SizedBox(height: 10),
                 Row(children: [
                   for (final c in catPalette)
@@ -970,10 +957,10 @@ class _GoalSheetState extends State<_GoalSheet> {
                 const SizedBox(height: 18),
                 Container(
                   padding: const EdgeInsets.fromLTRB(14, 10, 10, 12),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: .04), borderRadius: BorderRadius.circular(16), border: Border.all(color: C.line)),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: C.line)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Expanded(child: Text('Fecha para lograrla', style: sora(16, w: FontWeight.w500))),
+                      Expanded(child: Text('Fecha para lograrla', style: sans(16, w: FontWeight.w500))),
                       Toggle(value: hasTarget, onChanged: (v) {
                         _tap();
                         setState(() => hasTarget = v);
@@ -986,16 +973,16 @@ class _GoalSheetState extends State<_GoalSheet> {
                         child: Container(
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: .06), borderRadius: BorderRadius.circular(16), border: Border.all(color: C.line)),
+                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: C.line2)),
                           child: Row(children: [
                             const Icon(Icons.event_rounded, size: 18, color: C.muted),
                             const SizedBox(width: 10),
-                            Text(fmtDate(target.millisecondsSinceEpoch), style: mono(15)),
+                            Text(fmtDate(target.millisecondsSinceEpoch), style: nums(16, w: FontWeight.w500)),
                           ]),
                         ),
                       ),
                     ] else
-                      Text('Opcional. Sin fecha, la meta queda abierta.', style: sora(12.5, color: C.faint)),
+                      Text('Opcional. Sin fecha, la meta queda abierta.', style: sans(13, color: C.faint)),
                   ]),
                 ),
                 const SizedBox(height: 20),

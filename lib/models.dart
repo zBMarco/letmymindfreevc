@@ -178,7 +178,7 @@ const starLevels = [
   StarLevel(.2, 'Radiante', 'Brilla fuerte. Vas muy ligero.', 0xFF9CC2FF),
   StarLevel(.5, 'Tranquila', 'Estable. Sigue soltando a tu ritmo.', 0xFFFFD58A),
   StarLevel(.75, 'Inquieta', 'Empieza a pulsar. Suelta algo chico hoy.', 0xFFFFA45C),
-  StarLevel(1, 'Al límite', 'Está temblando. Si sigue creciendo, explota.', 0xFFFF6B5A),
+  StarLevel(1, 'Al límite', 'Está temblando. Suelta algo chico hoy o explota.', 0xFFFF6B5A),
   StarLevel(1e9, 'Supernova', 'Explotó. De la nebulosa nace una nueva.', 0xFFD7A8FF),
 ];
 

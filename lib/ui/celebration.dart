@@ -71,7 +71,7 @@ class _CelebrationState extends State<_Celebration> with SingleTickerProviderSta
                     margin: const EdgeInsets.symmetric(horizontal: 24),
                     padding: const EdgeInsets.fromLTRB(24, 26, 24, 22),
                     decoration: BoxDecoration(
-                      color: const Color(0xB3141630),
+                      color: const Color(0xE00A0C1A),
                       borderRadius: BorderRadius.circular(28),
                       border: Border.all(color: widget.color.withValues(alpha: .4)),
                       boxShadow: [BoxShadow(color: widget.color.withValues(alpha: .25), blurRadius: 60)],
@@ -79,20 +79,13 @@ class _CelebrationState extends State<_Celebration> with SingleTickerProviderSta
                     child: Material(
                       type: MaterialType.transparency,
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        ShaderMask(
-                          shaderCallback: (r) => LinearGradient(colors: [Colors.white, widget.color]).createShader(r),
-                          child: Text(widget.title, textAlign: TextAlign.center, style: sora(44, w: FontWeight.w600, color: Colors.white, ls: -1.2)),
-                        ),
-                        const SizedBox(height: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          decoration: BoxDecoration(color: widget.color.withValues(alpha: .12), borderRadius: BorderRadius.circular(99), border: Border.all(color: widget.color.withValues(alpha: .4))),
-                          child: Text(widget.big, textAlign: TextAlign.center, style: mono(18, w: FontWeight.w500, color: widget.color)),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(widget.line, textAlign: TextAlign.center, style: sora(17, w: FontWeight.w500)),
+                        Text(widget.title, textAlign: TextAlign.center, style: serif(42, color: widget.color, height: 1.05)),
                         const SizedBox(height: 8),
-                        Text(widget.small, textAlign: TextAlign.center, style: mono(12, color: C.muted)),
+                        Text(widget.big, textAlign: TextAlign.center, style: nums(22, w: FontWeight.w700)),
+                        const SizedBox(height: 14),
+                        Text(widget.line, textAlign: TextAlign.center, style: sans(18, w: FontWeight.w500, height: 1.3)),
+                        const SizedBox(height: 8),
+                        Text(widget.small, textAlign: TextAlign.center, style: sans(14, color: C.muted, height: 1.35)),
                       ]),
                     ),
                   ),

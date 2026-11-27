@@ -71,8 +71,9 @@ class _TypesPageState extends State<TypesPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       behavior: SnackBarBehavior.floating,
       margin: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(context).padding.bottom + 90),
-      backgroundColor: const Color(0xE6181A38),
-      content: Text(msg, style: sora(14)),
+      backgroundColor: const Color(0xF00C0E1C),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: C.line2)),
+      content: Text(msg, style: sans(15)),
     ));
   }
 
@@ -105,14 +106,14 @@ class _TypesPageState extends State<TypesPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 170),
       children: [
-        Text('Tipos de tareas', style: sora(28, w: FontWeight.w600, ls: -.5)),
+        Text('Tipos de tareas', style: pageTitle()),
         const SizedBox(height: 14),
         Glass(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('NUEVO TIPO', style: label()),
+            Text('Nuevo tipo', style: label()),
             const SizedBox(height: 8),
             GlassField(controller: name, hint: 'Ej. Universidad', onSubmit: (v) => _add(v, color)),
-            if (msg != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(msg!, style: sora(13, color: C.hot))),
+            if (msg != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(msg!, style: sans(13, color: C.hot))),
             const SizedBox(height: 14),
             Wrap(spacing: 14, runSpacing: 12, children: [
               for (final p in catPalette)
@@ -129,7 +130,7 @@ class _TypesPageState extends State<TypesPage> {
             Pill('Crear tipo', primary: true, onTap: () => _add(name.text, color)),
             if (sugg.isNotEmpty) ...[
               const SizedBox(height: 16),
-              Text('IDEAS RÁPIDAS', style: label()),
+              Text('Ideas rápidas', style: label()),
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 8, children: [for (final s in sugg) Chip2(s.$1, dot: Color(s.$2), onTap: () => _add(s.$1, s.$2))]),
             ],
@@ -139,39 +140,43 @@ class _TypesPageState extends State<TypesPage> {
         if (cats.isEmpty)
           Glass(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Aún no tienes tipos.', style: sora(19, w: FontWeight.w600)),
+              Text('Aún no tienes tipos.', style: serif(24, height: 1.15)),
               const SizedBox(height: 8),
-              Text('Cada tipo es un planeta que gira alrededor de tu estrella. Así ves qué área de tu vida te está cargando más.', style: sora(14, color: C.muted, height: 1.45)),
+              Text('Cada tipo es un planeta que gira alrededor de tu estrella. Así ves qué área de tu vida te está cargando más.', style: sans(15, color: C.muted, height: 1.45)),
             ]),
           )
         else
-          for (final c in cats)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Glass(
-                padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
-                child: Row(children: [
-                  Orb(color: Color(c.color), size: 30),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(c.name, style: sora(17, w: FontWeight.w500)),
-                      Text(
-                        '${store.tasks.values.where((t) => t.catId == c.id && t.isVisible).length} pendientes · ${store.tasks.values.where((t) => t.catId == c.id && t.completedAt != null).length} hechas',
-                        style: mono(12, color: C.muted),
-                      ),
-                    ]),
-                  ),
-                  IconButton(onPressed: () => _confirmDelete(c), icon: const Icon(Icons.close_rounded, color: C.faint), tooltip: 'Borrar tipo'),
-                ]),
-              ),
-            ),
-        const SizedBox(height: 14),
-        Text('Ajustes', style: sora(28, w: FontWeight.w600, ls: -.5)),
+          Glass(
+            padding: EdgeInsets.zero,
+            child: Column(children: [
+              for (var i = 0; i < cats.length; i++) ...[
+                if (i > 0) const Divider(height: 1, thickness: 1, indent: 62, color: C.line),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 6, 12),
+                  child: Row(children: [
+                    Orb(color: Color(cats[i].color), size: 30),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(cats[i].name, style: sans(17, w: FontWeight.w500)),
+                        Text(
+                          '${store.tasks.values.where((t) => t.catId == cats[i].id && t.isVisible).length} pendientes, ${store.tasks.values.where((t) => t.catId == cats[i].id && t.completedAt != null).length} hechas',
+                          style: sans(13.5, color: C.muted),
+                        ),
+                      ]),
+                    ),
+                    IconButton(onPressed: () => _confirmDelete(cats[i]), icon: const Icon(Icons.close_rounded, color: C.faint), tooltip: 'Borrar tipo'),
+                  ]),
+                ),
+              ],
+            ]),
+          ),
+        const SizedBox(height: 28),
+        Text('Ajustes', style: pageTitle()),
         const SizedBox(height: 14),
         Glass(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('AGUANTE DE TU ESTRELLA', style: label()),
+            Text('Aguante de tu estrella', style: label()),
             const SizedBox(height: 10),
             Row(children: [
               for (final (v, n) in const [(15, 'Chica'), (20, 'Normal'), (30, 'Grande')]) ...[
@@ -183,13 +188,13 @@ class _TypesPageState extends State<TypesPage> {
                       duration: const Duration(milliseconds: 200),
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
-                        color: store.star.cap == v ? Colors.white.withValues(alpha: .92) : Colors.white.withValues(alpha: .05),
+                        color: store.star.cap == v ? C.text : Colors.transparent,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: store.star.cap == v ? Colors.transparent : C.line),
+                        border: Border.all(color: store.star.cap == v ? C.text : C.line2),
                       ),
                       child: Column(children: [
-                        Text(n, style: sora(15, w: FontWeight.w600, color: store.star.cap == v ? C.ink : C.text)),
-                        Text('$v de carga', style: sora(11, color: store.star.cap == v ? C.ink : C.muted)),
+                        Text(n, style: sans(16, w: FontWeight.w700, color: store.star.cap == v ? C.ink : C.text)),
+                        Text('$v de carga', style: nums(12.5, color: store.star.cap == v ? C.ink.withValues(alpha: .7) : C.muted)),
                       ]),
                     ),
                   ),
@@ -197,10 +202,10 @@ class _TypesPageState extends State<TypesPage> {
               ],
             ]),
             const SizedBox(height: 8),
-            Text('Cuánta carga aguanta antes de explotar. Una tarea Grande pesa 3, una Monstruo pesa 5.', style: sora(13, color: C.faint, height: 1.4)),
+            Text('Cuánta carga aguanta antes de explotar. Una tarea Grande pesa 3, una Monstruo pesa 5.', style: sans(14, color: C.faint, height: 1.4)),
             const SizedBox(height: 14),
             if (!kIsWeb) ...[
-              Row(children: [Expanded(child: Text('Vibración', style: sora(16))), Toggle(value: store.haptics, onChanged: store.setHaptics)]),
+              Row(children: [Expanded(child: Text('Vibración', style: sans(16))), Toggle(value: store.haptics, onChanged: store.setHaptics)]),
               const SizedBox(height: 8),
               Pill('Permitir notificaciones', small: true, color: C.sky, icon: Icons.notifications_active_outlined, onTap: () async {
                 final ok = await Reminders.instance.requestPermission();
@@ -214,11 +219,11 @@ class _TypesPageState extends State<TypesPage> {
           const SizedBox(height: 12),
           Glass(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('RESPALDO', style: label()),
+              Text('Respaldo', style: label()),
               const SizedBox(height: 8),
-              Text('Tus datos viven en este iPhone. Guarda un respaldo de vez en cuando en Archivos o iCloud; si borras la app del inicio, se borran.', style: sora(13, color: C.faint, height: 1.4)),
+              Text('Tus datos viven en este iPhone. Guarda un respaldo de vez en cuando en Archivos o iCloud; si borras la app del inicio, se borran.', style: sans(14, color: C.faint, height: 1.4)),
               const SizedBox(height: 6),
-              Text(store.lastBackup == null ? 'Aún no guardas ninguno.' : 'Último respaldo: ${fmtDay(store.lastBackup!)}.', style: sora(13, color: C.muted)),
+              Text(store.lastBackup == null ? 'Aún no guardas ninguno.' : 'Último respaldo: ${fmtDay(store.lastBackup!)}.', style: sans(14, color: C.muted)),
               const SizedBox(height: 12),
               Wrap(spacing: 10, runSpacing: 10, children: [
                 Pill('Guardar respaldo', small: true, color: C.sky, icon: Icons.ios_share_rounded, onTap: () async {

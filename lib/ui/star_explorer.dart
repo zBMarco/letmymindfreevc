@@ -385,9 +385,9 @@ class _StarExplorerState extends State<StarExplorer> with SingleTickerProviderSt
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Tu estrella', style: sora(13, w: FontWeight.w500, color: C.muted)),
+                    Text('Tu estrella', style: sans(13, w: FontWeight.w500, color: C.muted)),
                     Text(nebula ? 'Nebulosa' : lvl.name,
-                        style: sora(22, w: FontWeight.w600, color: color).copyWith(shadows: [Shadow(color: color.withValues(alpha: .6), blurRadius: 18)])),
+                        style: sans(22, w: FontWeight.w600, color: color).copyWith(shadows: [Shadow(color: color.withValues(alpha: .6), blurRadius: 18)])),
                   ]),
                 ),
                 _RoundBtn(
@@ -432,7 +432,7 @@ class _StarExplorerState extends State<StarExplorer> with SingleTickerProviderSt
                         'Arrastra para girar · pellizca para acercar · ⚡ para ver una llamarada'
                         '${won.isEmpty ? '' : '\nGira para encontrar ${won.length == 1 ? 'tu constelación' : 'tus ${won.length} constelaciones'}'}',
                         textAlign: TextAlign.center,
-                        style: sora(12, color: C.text, height: 1.45),
+                        style: sans(12, color: C.text, height: 1.45),
                       ),
                     ),
                   ),
@@ -458,20 +458,20 @@ class _StarExplorerState extends State<StarExplorer> with SingleTickerProviderSt
                         alignment: Alignment.bottomCenter,
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                           Row(children: [
-                            Text(['VISTA LEJANA', 'SUPERFICIE', 'DE CERCA'][_zoomLevel], style: label()),
+                            Text(['Vista lejana', 'Superficie', 'De cerca'][_zoomLevel], style: label()),
                             const Spacer(),
-                            Text('×${(cam.zoom / _baseZoom).toStringAsFixed(1)}', style: mono(12, color: C.muted)),
+                            Text('×${(cam.zoom / _baseZoom).toStringAsFixed(1)}', style: nums(12, color: C.muted)),
                             const SizedBox(width: 10),
                             Icon(showInfo ? Icons.expand_more_rounded : Icons.expand_less_rounded, size: 20, color: C.muted),
                           ]),
                           const SizedBox(height: 6),
                           AnimatedSwitcher(
                             duration: const Duration(milliseconds: 400),
-                            child: Text(_caption(load, nebula), key: ValueKey('$_zoomLevel$nebula${load > .5}$_erupting'), style: sora(13.5, color: C.text, height: 1.4)),
+                            child: Text(_caption(load, nebula), key: ValueKey('$_zoomLevel$nebula${load > .5}$_erupting'), style: sans(13.5, color: C.text, height: 1.4)),
                           ),
                           if (showInfo && !nebula) ...[
                             const SizedBox(height: 14),
-                            Text('FICHA ESTELAR', style: label()),
+                            Text('Ficha estelar', style: label()),
                             const SizedBox(height: 8),
                             _Row('Tipo', _kindOf(temp)),
                             _Row('Clase espectral', spectralClass(temp)),
@@ -484,7 +484,7 @@ class _StarExplorerState extends State<StarExplorer> with SingleTickerProviderSt
                             Text(
                               'El color sale de la temperatura con la ley de Planck: mientras más carga, más fría y roja. '
                               'Si sueltas tareas, se calienta y se vuelve blanca-azulada. El Sol es G2, 5,800 K.',
-                              style: sora(12, color: C.faint, height: 1.45),
+                              style: sans(12, color: C.faint, height: 1.45),
                             ),
                           ],
                         ]),
@@ -604,7 +604,7 @@ class _SkyConstellations extends CustomPainter {
         final tp = _labels.putIfAbsent(
             r.name,
             () => TextPainter(
-                  text: TextSpan(text: r.name.toUpperCase(), style: sora(10.5, w: FontWeight.w600, color: color, ls: 1.6)),
+                  text: TextSpan(text: r.name.toUpperCase(), style: sans(10.5, w: FontWeight.w600, color: color, ls: 1.6)),
                   textDirection: TextDirection.ltr,
                 )..layout());
         canvas.saveLayer(Rect.fromCenter(center: above, width: tp.width + 8, height: tp.height + 8), Paint()..color = Colors.white.withValues(alpha: .7 * a));
@@ -626,8 +626,8 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
         child: Row(children: [
-          Expanded(child: Text(k, style: sora(13, color: C.muted))),
-          Text(v, style: mono(13, w: FontWeight.w500)),
+          Expanded(child: Text(k, style: sans(13, color: C.muted))),
+          Text(v, style: nums(13, w: FontWeight.w500)),
         ]),
       );
 }
